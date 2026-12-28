@@ -1,4 +1,4 @@
-# Lock the Dock (repo lockstone) — submission package (CrazyGames, NOT submitted)
+# Lock the Dock — submission package (CrazyGames, NOT submitted)
 
 Nothing here has been uploaded. Uploading needs Petr's explicit consent via skill `portal-submit`.
 

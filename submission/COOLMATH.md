@@ -1,9 +1,9 @@
 # Lock the Dock — Coolmath Games submission (public form, no sign-in)
 
-**Submitted 28 Dec 2026, 04:13 CET**, after Petr's yes. They answer by email only when interested. The URL below must keep working: do not rename the repository or remove `/coolmath/` from gh-pages while the submission is open.
+**Submitted 28 Dec 2026, 04:13 CET**, after Petr's yes. They answer by email only when interested. The form carries the old address https://petrstastny1.github.io/lockstone/coolmath/. The repository was renamed to lock-the-dock right after, and a small repository `lockstone` forwards that address to the new one: keep it while the submission is open.
 
 Page: https://www.coolmathgames.com/submit-a-game (Google Form). They buy a non-exclusive licence; no fee is published.
-Build: `build-coolmath/` (`npm run build:coolmath`): no portal SDK, no ads, no links, no text input, no analytics, no outside requests, English only. Published unchanged at the URL below.
+Build: `build-coolmath/` (`npm run build:coolmath`): no portal SDK, no ads, no links, no text input, no analytics, no outside requests, English only. Published unchanged at https://petrstastny1.github.io/lock-the-dock/coolmath/.
 
 | Field | Answer |
 |---|---|
@@ -11,7 +11,7 @@ Build: `build-coolmath/` (`npm run build:coolmath`): no portal SDK, no ads, no l
 | Studio or developer name | (left empty) |
 | Email | Petr_Stastny@seznam.cz |
 | Game title | Lock the Dock |
-| URL | https://petrstastny1.github.io/lockstone/coolmath/ |
+| URL | https://petrstastny1.github.io/lock-the-dock/coolmath/ (sent as .../lockstone/coolmath/, which forwards here) |
 | Engine | None |
 | Works on mobile web | Yes |
 

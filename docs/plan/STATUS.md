@@ -1,4 +1,4 @@
-# STATUS — Lock the Dock (working name Lockstone, repo lockstone)
+# STATUS — Lock the Dock (working name Lockstone, repo lock-the-dock)
 - Goal: Lockstone v1 (PLAN.md) + fixes from the independent critic rounds (`/home/claude/research/lockstone-kritika.md`, `-2.md`: NEODESÍLAT; `-3.md`, `-final.md`: ODESLAT).
 - Repo /home/claude/slide-blocks, remote github.com/PetrStastny1/lockstone. Release branch `release/lockstone-v1` @ abd5ec6: **the Codex fixes (`fix/codex-review`) are merged** (also the live gh-pages build). Current work: `polish/final-critic` (from release @ abd5ec6, pushed, not merged, nothing submitted).
 - Round 1 fixes: onboarding arc, Docks from level 8, stars vs smart-move par, deeper Journey, economy, livelier Atelier + Noir, Enter = Next.
