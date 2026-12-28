@@ -33,7 +33,7 @@ import {
   type ThemeId,
 } from '../game/logic/progress.ts'
 import { parOf } from '../game/logic/par.ts'
-import { colourOf, type Level } from '../game/logic/rules.ts'
+import { colourOf, stars, twoStarLimit, type Level } from '../game/logic/rules.ts'
 import { act, movesAt, outOfMoves, progressOf, rewindTo, sessionWon, starMoves, startSession, undo, type Session } from '../game/logic/session.ts'
 import { browserStore, loadProgress, saveProgress } from '../game/storage/save.ts'
 import { SolverClient } from '../game/worker/client.ts'
@@ -42,17 +42,20 @@ import { HAS_ADS, createPlatform, type AdHooks } from '../platform/index.ts'
 import { BoardView } from '../ui/board.ts'
 import { icon } from '../ui/icons.ts'
 import {
+  byInput,
   collectionScreen,
   confirmSheet,
   hintSheet,
   howtoSheet,
   levelsScreen,
+  logo,
   outOfMovesSheet,
   pauseSheet,
   playScreen,
   resultSheet,
   scene,
   settingsSheet,
+  starRow,
   titleScreen,
   toast,
 } from '../ui/screens.ts'
@@ -65,6 +68,8 @@ interface Play {
   index: number
   level: Level
   session: Session
+  /** The actions behind `session.history`, kept in the save until the level ends. */
+  actions: number[][]
   board: BoardView
   /** Solver verdict for the state after N actions (index = history length). */
   checks: ('solved' | 'stuck' | 'unknown')[]
@@ -314,12 +319,37 @@ function openLevel(track: Track, list: readonly Level[], index: number): void {
       if (freed >= 0 && play?.level.rows.join('').includes('abc'[freed])) setTimeout(() => sound.play('select'), 160)
     }
   }
-  const session = startSession(level)
-  play = { track, list, index, level, session, board, checks: ['solved'], locks: [false], deadFrom: null, warned: false, failed: 0, hint: [], order: [], started: false, done: false, tip: tipFor(track, level, index), reward: null, doubling: 'open' }
+  const { session, actions, locks } = resumeRun(level)
+  play = { track, list, index, level, session, actions, board, checks: ['solved'], locks, deadFrom: null, warned: false, failed: 0, hint: [], order: [], started: false, done: false, tip: actions.length ? null : tipFor(track, level, index), reward: null, doubling: 'open' }
   board.load(session, progress.finish, portrait)
   renderHud()
   renderTip()
-  if (track === 'campaign' && index === 0) board.showFinger(level.solution[0])
+  if (track === 'campaign' && index === 0 && !actions.length) board.showFinger(level.solution[0])
+  if (actions.length) checkTimer = window.setTimeout(() => void checkSolvable(), 250)
+}
+
+/** The unfinished moves of this level from the save, replayed through the rules; a fresh start when there are none. */
+function resumeRun(level: Level): { session: Session; actions: number[][]; locks: boolean[] } {
+  const fresh = { session: startSession(level), actions: [] as number[][], locks: [false] }
+  const run = progress.run
+  if (run?.id !== level.id) return fresh
+  let session = fresh.session
+  const locks = [false]
+  for (const slides of run.actions) {
+    const res = act(session, slides)
+    if (!res) return fresh
+    session = res.session
+    locks.push(res.steps.some((s) => s.locks))
+  }
+  if (sessionWon(session) || outOfMoves(session)) return fresh
+  return { session: { ...session, wasted: run.wasted }, actions: run.actions, locks }
+}
+
+/** Keeps the unfinished level in the save after every move, undo and restart. */
+function rememberRun(p: Play): void {
+  progress = { ...progress, run: p.actions.length && !p.done ? { id: p.level.id, actions: p.actions, wasted: p.session.wasted } : null }
+  // Silent when the store refuses it: the warning belongs to a finished level, where something earned is at stake.
+  saveProgress(store, progress)
 }
 
 const sidePanels = window.matchMedia('(orientation: landscape) and (min-width: 640px)')
@@ -349,7 +379,15 @@ function renderHud(): void {
   const done = progressOf(session)
   app.querySelector<HTMLElement>('[data-progress]')!.textContent = `${done.done}/${done.total}`
   app.querySelector<HTMLElement>('[data-progress-label]')!.textContent = level.mode === 'docks' ? t('slots') : t('cargo')
-  app.querySelector<HTMLElement>('[data-goal]')!.textContent = `${t('best')} ${parOf(level)}`
+  // The stars still within reach; the daily puzzle has no star count, so its three stay lit.
+  const par = parOf(level)
+  const reach = play.track === 'daily' ? 3 : stars(starMoves(session), par)
+  app.querySelector<HTMLElement>('[data-goal]')!.textContent = reach === 1 ? '1★' : t('best', { s: reach, n: reach === 3 ? par : twoStarLimit(par) })
+  const row = app.querySelector<HTMLElement>('[data-goal-stars]')!
+  if (row.dataset.reach !== String(reach)) {
+    row.dataset.reach = String(reach)
+    row.innerHTML = starRow(reach)
+  }
   const undoBtn = app.querySelector<HTMLButtonElement>('[data-action="undo"]')!
   undoBtn.disabled = session.history.length === 0
   const free = (hasFreeHint(progress, freeHintKey(level)) && play.track !== 'daily') || progress.bankedHints > 0
@@ -367,7 +405,7 @@ function renderTip(): void {
     host.innerHTML = `<div class="banner stuck" role="status">${t(forgiving(play.level) ? 'stuck' : 'stuckCost')} <button class="btn" data-action="undo-good">${icon('undo-2')} ${t('undoToGood')}</button></div>`
   } else if (play.order.length) {
     host.innerHTML = `<div class="banner order" role="status">${t(play.level.mode === 'docks' ? 'hintNextLocks' : 'hintOrder')} <span class="chips">${play.order.map(chip).join('<span aria-hidden="true">›</span>')}</span></div>`
-  } else host.innerHTML = play.tip ? `<div class="banner tip">${t(play.tip as 'tipTap')}</div>` : ''
+  } else host.innerHTML = play.tip ? `<div class="banner tip">${play.tip === 'tipTap' || play.tip === 'tipSwipe' ? byInput(play.tip) : t(play.tip as TextKey)}</div>` : ''
 }
 
 function showStuck(): void {
@@ -409,6 +447,7 @@ async function onAction(slides: number[]): Promise<void> {
   if (locked && p.order.length) p.order = followOrder(p.order, newLocks(p.level, p.session.cells, res.session.cells))
   if (p.tip && p.tip !== 'tipLock' && p.tip !== 'tipDocks' && p.tip !== 'tipBolts') p.tip = null
   p.session = res.session
+  p.actions = [...p.actions, slides]
   const depth = p.session.history.length
   p.checks.length = depth
   p.locks.length = depth
@@ -421,6 +460,7 @@ async function onAction(slides: number[]): Promise<void> {
     onWin()
     return
   }
+  rememberRun(p)
   if (outOfMoves(p.session)) {
     sound.play('stuck')
     haptics.buzz(20)
@@ -501,6 +541,8 @@ function doUndo(): void {
   const prev = undo(p.session, undoCost(p.level, 1) > 0)
   if (!prev) return
   p.session = prev
+  p.actions = p.actions.slice(0, prev.history.length)
+  rememberRun(p)
   p.hint = []
   p.order = []
   p.failed = 0
@@ -530,6 +572,8 @@ async function undoToGood(): Promise<void> {
   k = Math.max(0, k)
   // Back to the start is a Restart (+0); any other rewind never costs more than Restart (session.ts).
   p.session = rewindTo(session, k, undoCost(p.level, 1) > 0)
+  p.actions = p.actions.slice(0, k)
+  rememberRun(p)
   p.hint = []
   p.order = []
   p.failed = 0
@@ -547,6 +591,8 @@ function doRestart(): void {
   if (!p) return
   resumePlay()
   p.session = startSession(p.level)
+  p.actions = []
+  rememberRun(p)
   p.checks = ['solved']
   p.locks = [false]
   p.deadFrom = null
@@ -666,6 +712,7 @@ function onWin(): void {
   const p = play
   if (!p) return
   p.done = true
+  progress = { ...progress, run: null }
   platform.gameplayStop()
   sound.play('win')
   haptics.buzz([30, 40, 60])
@@ -940,7 +987,7 @@ window.addEventListener('resize', () => {
 
 async function boot(): Promise<void> {
   // The portal SDK may take up to its time limit: show the logo and a spinner instead of an empty scene.
-  app.innerHTML = `<main class="screen boot" aria-busy="true">${scene()}<h1 class="logo"><span>Lock</span><em>stone</em></h1><div class="spinner" role="progressbar" aria-label="${t('loading')}"></div></main>`
+  app.innerHTML = `<main class="screen boot" aria-busy="true">${scene()}${logo()}<div class="spinner" role="progressbar" aria-label="${t('loading')}"></div></main>`
   await platform.init()
   platform.loadingStart()
   applySettings()

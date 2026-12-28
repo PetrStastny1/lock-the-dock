@@ -132,3 +132,44 @@ test('no text under 11 px in an 800×450 frame', async ({ page }) => {
   await page.locator('[data-action="collection"]').click()
   expect(await small()).toEqual([])
 })
+
+test('an unfinished level goes on after a reload and after the title screen', async ({ page }) => {
+  const level = all[45]
+  await seed(page, save({ stars: cleared(allIds.slice(0, 45)) }))
+  await page.locator('.btn.play').click()
+  for (const [i, cell] of level.solution.slice(0, 4).entries()) {
+    await page.locator(`.play-screen .tile[data-cell="${cell}"]`).click()
+    await expect(page.locator('[data-moves]')).toHaveText(new RegExp(`^${i + 1}(/|$)`))
+  }
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('lockstone.save.v1')!).run?.actions.length)).toBe(4)
+  await page.reload()
+  await page.locator('.btn.play').click()
+  await expect(page.locator('[data-moves]')).toHaveText(/^4(\/|$)/)
+  await page.locator('.ctl[data-action="undo"]').click()
+  await expect(page.locator('[data-moves]')).toHaveText(/^3(\/|$)/)
+  await page.locator('[data-action="pause"]').click()
+  await page.locator('[data-action="home"]').click()
+  await page.locator('.btn.play').click()
+  await expect(page.locator('[data-moves]')).toHaveText(/^3(\/|$)/)
+  await solve(page, level, 3)
+  await expect(page.locator('.sheet h2')).toHaveText('Locked in')
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('lockstone.save.v1')!).run)).toBeNull()
+})
+
+test('the stars in the HUD go out as moves pass each target', async ({ page }) => {
+  const at = all.findIndex((l) => l.mode === 'journey' && l.solution.length === 1)
+  await seed(page, save({ stars: cleared(allIds.slice(0, 3)) }))
+  expect(at).toBe(0)
+  await page.locator('.btn.play').click()
+  const level = all[3]
+  // Back and forth with the first tile, which locks nothing.
+  const first = level.solution[0]
+  const rows = level.rows.join('')
+  const gap = rows.indexOf('_')
+  for (let k = 0; k <= level.par!; k++) {
+    await page.locator(`.play-screen .tile[data-cell="${k % 2 ? gap : first}"]`).click()
+    await expect(page.locator('[data-moves]')).toHaveText(String(k + 1))
+    await expect(page.locator('[data-goal-stars] .star.on')).toHaveCount(k + 1 <= level.par! ? 3 : 2)
+  }
+  await expect(page.locator('[data-goal]')).toContainText('2★ at')
+})

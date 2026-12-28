@@ -17,7 +17,7 @@
   "solvedToday": "Další za {h} h",
   "dailyClaimed": "Už vyřešeno",
   "moves": "Tahy",
-  "best": "3★ do",
+  "best": "{s}★ do {n}",
   "cargo": "Náklad",
   "slots": "V přístavu",
   "undo": "Zpět",
@@ -99,7 +99,7 @@
   "theme.noir": "Noir",
   "wastedHint": "{n} vrácených tahů se počítá do hvězd",
   "free": "Zdarma",
-  "stuckCost": "Slepá ulička. Vrácené tahy se počítají do hvězd.",
+  "stuckCost": "Slepá ulička. Vrácené tahy se počítají do hvězd, nový začátek ne.",
   "hintOrder": "Zamykej v pořadí:",
   "hintNextLocks": "Další zámky:",
   "colour.0": "jantarová",
@@ -129,5 +129,8 @@
   "allDoneBody": "Celá plavba je za tebou. Hvězdy: {have} z {all}.",
   "allDoneShort": "Všechny úrovně hotové",
   "starsAt": "Úroveň {n} · na 3★",
-  "playDaily": "Denní hádanka"
+  "playDaily": "Denní hádanka",
+  "tipTap.mouse": "Klikni na kostku vedle mezery",
+  "tipSwipe.mouse": "Táhni kostkou — mezera ji obejde sama",
+  "howMove.mouse": "Klikni na kostku vedle mezery, nebo libovolnou kostku potáhni o krok."
 }

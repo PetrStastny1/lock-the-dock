@@ -60,8 +60,17 @@ export interface Progress {
    * (see save.ts), so merging the two into one campaign never locks a level the player could already play.
    */
   opened: string[]
+  /** The level left unfinished: its moves so far, so closing the page or going to the title loses nothing. */
+  run: Run | null
   daily: { last: string | null; streak: number; best: number }
   settings: Settings
+}
+
+export interface Run {
+  id: string
+  /** Every action so far, each as the cells moved into the gap. */
+  actions: number[][]
+  wasted: number
 }
 
 export function freshProgress(): Progress {
@@ -78,6 +87,7 @@ export function freshProgress(): Progress {
     freeHints: [],
     bankedHints: 0,
     opened: [],
+    run: null,
     daily: { last: null, streak: 0, best: 0 },
     settings: { sound: true, vibration: true, lang: null },
   }

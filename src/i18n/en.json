@@ -17,7 +17,7 @@
   "solvedToday": "Next in {h} h",
   "dailyClaimed": "Already solved",
   "moves": "Moves",
-  "best": "3★ at",
+  "best": "{s}★ at {n}",
   "cargo": "Cargo",
   "slots": "Docked",
   "undo": "Undo",
@@ -99,7 +99,7 @@
   "theme.noir": "Noir",
   "wastedHint": "{n} undone moves still count for stars",
   "free": "Free",
-  "stuckCost": "Dead end. Undone moves still count for stars.",
+  "stuckCost": "Dead end. Undone moves count for stars, a restart does not.",
   "hintOrder": "Lock in this order:",
   "hintNextLocks": "Next locks:",
   "colour.0": "amber",
@@ -129,5 +129,8 @@
   "allDoneBody": "You finished the whole voyage with {have} of {all} stars.",
   "allDoneShort": "Every level cleared",
   "starsAt": "Level {n} · get 3★",
-  "playDaily": "Daily puzzle"
+  "playDaily": "Daily puzzle",
+  "tipTap.mouse": "Click a tile next to the gap",
+  "tipSwipe.mouse": "Drag a tile to move it — the gap follows on its own",
+  "howMove.mouse": "Click a tile next to the gap, or drag any tile one step."
 }

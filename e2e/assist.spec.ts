@@ -68,7 +68,7 @@ test('from chapter 2 a dead end shows only after a few more moves, and undoing i
       await expect(page.locator('.banner.stuck')).toHaveCount(0)
     }
   }
-  await expect(page.locator('.banner.stuck')).toContainText('Undone moves still count')
+  await expect(page.locator('.banner.stuck')).toContainText('Undone moves count')
   await page.locator('[data-action="undo-good"]').click()
   await expect(page.locator('.banner.stuck')).toHaveCount(0)
   // Everything after the last good position was taken back (the trap and the shuffle). It counts by the counter, but

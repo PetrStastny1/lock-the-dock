@@ -3,6 +3,7 @@ import { chaptersOf } from '../content/index.ts'
 import { FINISHES, HINT_PRICE, THEMES, isUnlocked, nextFinish, seals, totalStars, type FinishId, type Progress, type Reward } from '../game/logic/progress.ts'
 import type { Level } from '../game/logic/rules.ts'
 import { t } from '../i18n/index.ts'
+import { BRAND } from '../brand.ts'
 import { ENGLISH_ONLY, HAS_ADS } from '../platform/index.ts'
 import { icon, type IconName } from './icons.ts'
 import { land } from './places.ts'
@@ -14,6 +15,13 @@ export const starRow = (n: number, cls = 'stars') =>
 export function coinsPill(coins: number): string {
   return `<div class="pill coins" data-coins aria-label="${coins} coins">${coin()}<b>${coins}</b></div>`
 }
+
+/** The name in two lines (src/brand.ts). */
+export const logo = () => `<h1 class="logo"><span>${BRAND.first}</span><em>${BRAND.second}</em></h1>`
+
+/** With a mouse the texts say click and drag, on a touch screen tap and swipe. */
+const mouse = window.matchMedia('(hover: hover) and (pointer: fine)').matches
+export const byInput = (key: 'tipTap' | 'tipSwipe' | 'howMove'): string => t(mouse ? `${key}.mouse` : key)
 
 export interface TitleModel {
   progress: Progress
@@ -49,7 +57,7 @@ export function titleScreen(m: TitleModel): string {
       <button class="iconbtn" data-action="settings" aria-label="${t('settings')}">${icon('settings')}</button>
     </header>
     <section class="hero">
-      <h1 class="logo"><span>Lock</span><em>stone</em></h1>
+      ${logo()}
       <p class="tagline">${t('tagline')}</p>
     </section>
     <section class="stage" data-demo></section>
@@ -193,7 +201,7 @@ const canVibrate = 'vibrate' in navigator && window.matchMedia('(pointer: coarse
 export function howtoSheet(): string {
   const tile = (cls: string, inside = '') => `<span class="pic board"><span class="tile ${cls}"><span class="face"></span>${inside}</span></span>`
   const rows: [string, string][] = [
-    [`<span class="pic board"><span class="gapcell"></span></span>`, t('howMove')],
+    [`<span class="pic board"><span class="gapcell"></span></span>`, byInput('howMove')],
     [tile('c0 locked', `<b class="lockmark">${icon('lock')}</b>`), t('howLock')],
     [tile('c1', `<i class="slotno" style="--x:0;--y:0;--lane:var(--c1)">1</i>`), t('howDocks')],
     [tile('groove-x'), t('howRails')],

@@ -38,6 +38,33 @@ test('the first dock comes right after the lock rule (level 9), then about every
   assert.deepEqual(colours, [...colours].sort())
 })
 
+/** The level as text in its smallest form among the 8 turns and mirrors (4 kinds of tile keep their meaning: rails turn with the board). */
+function canonical(l: Level): string {
+  const marks = new Map<number, string>()
+  l.targets?.forEach((pad, c) => marks.set(pad, `t${c}`))
+  l.lanes?.forEach((lane, c) => lane.forEach((slot, k) => marks.set(slot, `s${c}.${k}`)))
+  let grid = l.rows.map((row, y) => [...row].map((ch, x) => `${ch}${marks.get(y * l.w + x) ?? ''}`))
+  const forms: string[] = []
+  const turn = (g: string[][]) => g[0].map((_, x) => g.map((row) => row[x].replace(/^[-|]/, (r) => (r === '-' ? '|' : '-'))).reverse())
+  for (let m = 0; m < 2; m++) {
+    for (let r = 0; r < 4; r++) {
+      forms.push(grid.map((row) => row.join(',')).join('/'))
+      grid = turn(grid)
+    }
+    grid = grid.map((row) => [...row].reverse())
+  }
+  return forms.sort()[0]
+}
+
+test('no level is shipped twice, not even turned or mirrored', () => {
+  const seen = new Map<string, string>()
+  for (const l of all) {
+    const key = canonical(l)
+    assert.equal(seen.get(key), undefined, `${l.id} repeats ${seen.get(key)}`)
+    seen.set(key, l.id)
+  }
+})
+
 test('the daily puzzle opens with the level the button names (level 5)', () => {
   assert.equal(all.findIndex((l) => l.id === DAILY_UNLOCK), 4)
 })

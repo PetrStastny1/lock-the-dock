@@ -78,6 +78,11 @@ export function parseProgress(raw: string | null): Progress {
       ? Array.isArray(data.opened) ? [...new Set(data.opened.filter((id): id is string => typeof id === 'string' && levelId.test(id)))] : []
       : oldUnlocks(stars)
   const daily = isObject(data.daily) ? data.daily : {}
+  const isCells = (v: unknown): v is number[] => Array.isArray(v) && v.length > 0 && v.length <= 64 && v.every((c) => Number.isInteger(c) && c >= 0 && c < 64)
+  // `run` was added to version 3 later; the moves themselves are replayed through the rules, so a wrong one is only dropped.
+  const run = isObject(data.run) && typeof data.run.id === 'string' && Array.isArray(data.run.actions) && data.run.actions.length > 0 && data.run.actions.length <= 500 && data.run.actions.every(isCells)
+    ? { id: data.run.id, actions: data.run.actions as number[][], wasted: count(data.run.wasted, 0) }
+    : null
   const settings = isObject(data.settings) ? data.settings : {}
   return {
     version: 3,
@@ -92,6 +97,7 @@ export function parseProgress(raw: string | null): Progress {
     freeHints,
     bankedHints: Math.min(MAX_BANKED_HINTS, count(data.bankedHints, 0)),
     opened,
+    run,
     daily: {
       last: typeof daily.last === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(daily.last) ? daily.last : null,
       streak: count(daily.streak, 0),

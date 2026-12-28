@@ -8,6 +8,7 @@ import { lockedMask } from '../../src/game/logic/rules.ts'
 import { act, startSession } from '../../src/game/logic/session.ts'
 import { BoardView } from '../../src/ui/board.ts'
 import { land } from '../../src/ui/places.ts'
+import { BRAND } from '../../src/brand.ts'
 
 const params = new URLSearchParams(location.search)
 const W = Number(params.get('w') ?? 1920)
@@ -22,7 +23,9 @@ const dark = theme === 'noir'
 // The game's harbour scene (dusk in Atelier, night in Noir) from tokens.css, with the sea's light lines, so the
 // cover matches the title screen; the caramel or slate tray is the brightest thing in the frame.
 const backdrop = 'var(--scene-glow), var(--scene-sky)'
-const logoSize = Math.round(landscape ? W * (bold ? 0.082 : 0.075) : W * (tall ? 0.21 : 0.175))
+// The logo keeps its width whatever the name (Lockstone's second line is the measure).
+const fitName = Math.min(1, 5.6 / Math.max(BRAND.first.length, BRAND.second.length * 1.12))
+const logoSize = Math.round(fitName ** 0.8 * (landscape ? W * (bold ? 0.082 : 0.075) : W * (tall ? 0.21 : 0.175)))
 const style = document.createElement('style')
 style.textContent = `
   html, body { width: ${W}px; height: ${H}px; overflow: hidden; }
@@ -37,6 +40,7 @@ style.textContent = `
   .cover-stage { width: 100%; height: 100%; display: grid; place-items: center; min-height: 0; }
   .cover-stage { padding: ${landscape ? '0' : `${Math.round(H * 0.02)}px 0 ${Math.round(H * (bold ? 0.035 : 0))}px`}; }
   .cover-stage .tray { transform: rotate(${landscape ? -5 : -4}deg); box-shadow: 0 1px 0 #ffffff60 inset, 0 -3px 0 #0003 inset, 0 60px 110px -30px ${dark ? '#000000d0' : '#6b431b99'}, 0 4px 10px #0005; }
+  .tile, .gapcell { transition: none !important; }
   .ring, .burst { animation-play-state: paused !important; animation-delay: -70ms !important; }
   .burst { width: ${bold ? 20 : 14}px !important; height: ${bold ? 20 : 14}px !important; }
   .tile.just-locked .face { animation: none !important; box-shadow: 0 0 0 5px var(--brass), 0 0 90px 30px color-mix(in srgb, var(--hot) 85%, transparent) !important; }
@@ -47,6 +51,7 @@ style.textContent = `
   .tile.locked .face { transform: scale(0.94); }` : ''}
 `
 document.head.append(style)
+document.querySelector('.cover-logo')!.innerHTML = `<span>${BRAND.first}</span><em>${BRAND.second}</em>`
 document.body.insertAdjacentHTML('afterbegin', `<div class="scene" style="z-index:-1">${land(1)}</div>`)
 
 // Docks: the smallest three-colour yard (4×3, twelve big tiles), played until most slots are locked.

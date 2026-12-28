@@ -145,3 +145,14 @@ test('a store that cannot even be read (blocked storage) gives no store', () => 
     null,
   )
 })
+
+test('an unfinished level is kept; a broken one is dropped without touching the rest', () => {
+  const base = { ...freshProgress(), coins: 77 }
+  const run = { id: 'j20', actions: [[3], [4, 5]], wasted: 2 }
+  assert.deepEqual(parseProgress(JSON.stringify({ ...base, run })).run, run)
+  for (const bad of [{ id: 'j20', actions: [] }, { id: 5, actions: [[1]] }, { id: 'j20', actions: [[99]] }, { id: 'j20', actions: 'x' }, 7]) {
+    const p = parseProgress(JSON.stringify({ ...base, run: bad }))
+    assert.equal(p.run, null)
+    assert.equal(p.coins, 77)
+  }
+})

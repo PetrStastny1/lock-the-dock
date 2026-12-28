@@ -185,8 +185,10 @@ function buildChapter(mode: 'journey' | 'docks', n: number): Level[] {
     // The first chapter climbs by the moves a player needs, without jumps.
     const picks = spread(sorted, 9, 0).sort((x, y) => parFor(x.level, x.a, x.naive) - parFor(y.level, y.a, y.naive))
     // Three easy trays with one grooved tile (levels 7, 10 and 13 of the Journey), so the first chapter is not one idea only.
-    const rails = pool('journey', { specs: [j(5, 4, 1, 2, 1, 0, 1), j(4, 4, 0, 2, 0, 1, 1), j(5, 4, 1, 2, 0, 1, 1)], pool: 24, maxOpt: 20, minTraps: 1, maxNaive: ORDER, minDead: 0.03, railsMatter: true }, 5501).sort((x, y) => x.a.opt - y.a.opt)
-    ;[3, 6, 9].forEach((at, k) => picks.splice(at, 0, rails[Math.round(((k + 0.5) / 3) * (rails.length - 1))]))
+    const rails = pool('journey', { specs: [j(5, 4, 2, 2, 1, 0, 1), j(5, 4, 1, 2, 0, 1, 1), j(5, 4, 2, 2, 0, 1, 1), j(6, 4, 2, 2, 1, 0, 1)], pool: 60, minOpt: 9, maxOpt: 24, minTraps: 1, maxNaive: ORDER, minDead: 0.03, railsMatter: true }, 5501).sort((x, y) => x.a.opt - y.a.opt)
+    if (rails.length < 6) throw new Error(`rails pool too small: ${rails.length}`)
+    console.log(`rails pool ${rails.length}: ${rails.map((r) => r.a.opt).join(' ')}`)
+    ;[3, 6, 9].forEach((at, k) => picks.splice(at, 0, rails[Math.round((k / 2) * 0.7 * (rails.length - 1))]))
     picks.forEach((s, i) => levels.push(finish(s, `${prefix}${i + 4}`, n, false)))
   } else if (mode === 'docks' && n === 1) {
     // First three docks: straight lanes only, two colours, small trays.
@@ -198,6 +200,7 @@ function buildChapter(mode: 'journey' | 'docks', n: number): Level[] {
   } else if (mode === 'journey' && n === 6) {
     // The new rule is met on two small trays with one bolt, then the chapter goes on as the others.
     const intro = pool('journey', { specs: [j(5, 4, 2, 2, 0, 0, 1, 1), j(5, 4, 3, 2, 0, 0, 1, 1), j(6, 4, 3, 2, 0, 0, 1, 1)], pool: 20, minOpt: 9, maxOpt: 22, maxNaive: ORDER, minDead: 0.02 }, 7701).sort((x, y) => x.a.opt - y.a.opt)
+    if (intro.length < 2) throw new Error('bolt intro pool too small')
     const picks = [intro[0], intro[Math.floor(intro.length / 2)], ...spread(pool(mode, chapter as Chapter<J>, seedBase + n * 131), 13)]
     picks.forEach((s, i) => levels.push(finish(s, `${prefix}${base + i + 1}`, n, false)))
   } else {
