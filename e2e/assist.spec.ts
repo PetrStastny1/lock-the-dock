@@ -85,7 +85,11 @@ test('a wrong first lock: Undo to last good move costs the same as Restart (+0)'
   const found = trapAndShuffle(all[index])!
   await seed(page, save({ stars: cleared(allIds.slice(0, index)) }))
   await page.locator('[data-action="continue"]').click()
-  for (const cell of [found.trap, ...found.shuffle]) await page.locator(`.tile[data-cell="${cell}"]`).click()
+  // One tap at a time: a tap (or the Undo button) during a slide is ignored, which a fast machine can hit.
+  for (const [k, cell] of [found.trap, ...found.shuffle].entries()) {
+    await page.locator(`.tile[data-cell="${cell}"]`).click()
+    await expect(page.locator('[data-moves]')).toHaveText(String(k + 1))
+  }
   await expect(page.locator('.banner.stuck')).toBeVisible()
   await page.locator('[data-action="undo-good"]').click()
   await expect(page.locator('[data-moves]')).toHaveText('0')
