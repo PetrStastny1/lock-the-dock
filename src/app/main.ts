@@ -405,7 +405,7 @@ function renderTip(): void {
     host.innerHTML = `<div class="banner stuck" role="status">${t(forgiving(play.level) ? 'stuck' : 'stuckCost')} <button class="btn" data-action="undo-good">${icon('undo-2')} ${t('undoToGood')}</button></div>`
   } else if (play.order.length) {
     host.innerHTML = `<div class="banner order" role="status">${t(play.level.mode === 'docks' ? 'hintNextLocks' : 'hintOrder')} <span class="chips">${play.order.map(chip).join('<span aria-hidden="true">›</span>')}</span></div>`
-  } else host.innerHTML = play.tip ? `<div class="banner tip">${play.tip === 'tipTap' || play.tip === 'tipSwipe' ? byInput(play.tip) : t(play.tip as TextKey)}</div>` : ''
+  } else host.innerHTML = play.tip ? `<div class="banner tip">${play.tip === 'tipTap' || play.tip === 'tipSwipe' ? byInput(play.tip) : t(play.tip as TextKey, { n: play.level.limit ?? 0 })}</div>` : ''
 }
 
 function showStuck(): void {

@@ -346,6 +346,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 /* 4:3 portal frames (800×600, 1024×768): the side panels take only what they need, the rest goes to the tray. */
 @media (orientation: landscape) and (min-width: 640px) and (max-width: 1100px) {
   .play-screen { grid-template-columns: 11.25rem minmax(0, 1fr) 11.25rem; }
+  .title-screen { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); column-gap: var(--s4); }
+  .title-screen .stage { padding-left: 0; padding-right: 0; }
   .play-screen .hud { padding-left: var(--s2); }
   .play-screen .hud .goal .k { white-space: nowrap; }
 }

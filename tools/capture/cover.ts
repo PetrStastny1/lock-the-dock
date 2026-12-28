@@ -42,7 +42,7 @@ style.textContent = `
   .cover-stage .tray { transform: rotate(${landscape ? -5 : -4}deg); box-shadow: 0 1px 0 #ffffff60 inset, 0 -3px 0 #0003 inset, 0 60px 110px -30px ${dark ? '#000000d0' : '#6b431b99'}, 0 4px 10px #0005; }
   .tile, .gapcell { transition: none !important; }
   .ring, .burst { animation-play-state: paused !important; animation-delay: -70ms !important; }
-  .burst { width: ${bold ? 20 : 14}px !important; height: ${bold ? 20 : 14}px !important; }
+  .burst { display: none !important; }
   .tile.just-locked .face { animation: none !important; box-shadow: 0 0 0 5px var(--brass), 0 0 90px 30px color-mix(in srgb, var(--hot) 85%, transparent) !important; }
   .tile.just-locked .face::before { animation: none !important; left: 35% !important; }
   ${bold ? `
