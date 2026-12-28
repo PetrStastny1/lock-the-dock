@@ -16,7 +16,7 @@ mkdirSync(videos, { recursive: true })
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome' })
 
 // The shipped cover variant (see docs/decisions/LOG.md and tools/capture/covers-compare.ts).
-const COVER = 'docks-noir'
+const COVER = 'docks-atelier'
 for (const [name, w, h] of [
   ['cover-1920x1080', 1920, 1080],
   ['cover-800x1200', 800, 1200],
@@ -38,13 +38,14 @@ const byId = (id: string) => full.find((l) => l.id === id)!
 const campaignIds = full.map((l) => l.id)
 
 // Each segment is recorded alone and cut from the moment its tray is on screen, so no menu is ever shown:
-// Docks in Noir (a lock within the first second), a three-cargo Journey tray, and Docks again ending on the stars.
+// a dock yard (a lock within the first second), a three-cargo Journey tray, and the first bolted tile ending on the
+// stars: three places of the voyage in the look a new player has.
 /** skip: moves played before the cut; take: moves shown (the rest of the level when absent, ending on the stars). */
 interface Segment { id: string; theme: 'atelier' | 'noir'; skip: number; take?: number; hold: number }
 const SEGMENTS: Segment[] = [
-  { id: 'd20', theme: 'noir', skip: 0, take: 7, hold: 400 },
-  { id: 'j18', theme: 'atelier', skip: 5, hold: 1500 },
-  { id: 'd21', theme: 'noir', skip: 11, hold: 2400 },
+  { id: 'd20', theme: 'atelier', skip: 0, take: 7, hold: 400 },
+  { id: 'j18', theme: 'atelier', skip: 5, hold: 1300 },
+  { id: 'j76', theme: 'atelier', skip: 4, hold: 2200 },
 ]
 const FPS = 30
 const STEP = 1000 / FPS
@@ -111,8 +112,8 @@ async function record(seg: Segment, viewport: { width: number; height: number },
   for (let guard = 0; done < last; guard++) {
     if (guard > 4000) throw new Error(`${seg.id}: stuck at move ${done}`)
     const shown = done >= seg.skip
-    // A tap the board ignored (still sliding) is repeated until the counter moves.
-    if (sinceMove >= (shown ? PACE : 0) && sinceTap >= 3 * STEP) {
+    // One tap per move: a tap made during a slide is queued by the board, so it is repeated only when nothing happens.
+    if (sinceMove >= (shown ? PACE : 0) && sinceTap >= 24 * STEP) {
       await tap(page, level.solution[done])
       sinceTap = 0
     }

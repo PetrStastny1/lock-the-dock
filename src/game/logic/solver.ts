@@ -1,13 +1,20 @@
 // Breadth-first solver over compact states. Used by the level tools, the tests and the in-game hint worker.
-import { COLOUR, GAP, PLAIN, RAIL_H, RAIL_V, WALL, canSlide, isWon, lockedMask, type Cells, type Level } from './rules.ts'
+import { BOLT, COLOUR, GAP, PLAIN, RAIL_H, RAIL_V, WALL, canSlide, isWon, lockedMask, type Cells, type Level } from './rules.ts'
 
 interface Codec {
   encode(cells: Cells): number
   decode(key: number, out: Cells): void
 }
 
-function journeyCodec(start: Cells): Codec {
+function journeyCodec(level: Level, start: Cells): Codec {
   const n = start.length
+  // A bolted tile does not move until its colour is locked for good; from then on it is one of the plain tiles.
+  const bolts: { cell: number; colour: number; pad: number }[] = []
+  start.forEach((v, cell) => {
+    if (v < BOLT || v >= COLOUR) return
+    const pad = level.targets?.[v - BOLT] ?? -1
+    if (start[pad] !== COLOUR + v - BOLT) bolts.push({ cell, colour: v - BOLT, pad })
+  })
   const colours: number[] = []
   let railsH = 0
   let railsV = 0
@@ -53,6 +60,7 @@ function journeyCodec(start: Cells): Codec {
       for (const c of colours) out[digits[d++]] = COLOUR + c
       for (let i = 0; i < railsH; i++) out[digits[d++]] = RAIL_H
       for (let i = 0; i < railsV; i++) out[digits[d++]] = RAIL_V
+      for (const b of bolts) if (out[b.pad] !== COLOUR + b.colour) out[b.cell] = BOLT + b.colour
     },
   }
 }
@@ -82,7 +90,7 @@ function docksCodec(start: Cells): Codec {
   }
 }
 
-export const codecFor = (level: Level, cells: Cells): Codec => (level.mode === 'journey' ? journeyCodec(cells) : docksCodec(cells))
+export const codecFor = (level: Level, cells: Cells): Codec => (level.mode === 'journey' ? journeyCodec(level, cells) : docksCodec(cells))
 
 function neighboursOf(w: number, h: number): number[][] {
   const out: number[][] = []

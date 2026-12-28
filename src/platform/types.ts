@@ -1,6 +1,6 @@
 /** What the game needs from a portal. SDK calls stay behind this interface. */
 export interface Platform {
-  readonly name: 'local' | 'crazygames'
+  readonly name: 'local' | 'crazygames' | 'coolmath'
   /** Rewarded and midgame ads exist (CrazyGames Full Launch only). */
   readonly adsEnabled: boolean
   init(): Promise<void>

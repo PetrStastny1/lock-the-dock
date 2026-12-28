@@ -31,7 +31,7 @@ export const COINS_PER_STAR = 3
 export const DAILY_COINS = 25
 export const DAILY_STREAK_BONUS = 5
 export const DAILY_STREAK_MAX = 25
-export const DAILY_UNLOCK = 'j5'
+export const DAILY_UNLOCK = 'd1'
 
 export interface Settings {
   sound: boolean

@@ -8,6 +8,7 @@
     "build": "vite build",
     "build:crazygames": "vite build --mode crazygames --outDir submission/build-crazygames --emptyOutDir",
     "build:crazygames-full": "vite build --mode crazygames-full --outDir submission/build-crazygames-full --emptyOutDir",
+    "build:coolmath": "vite build --mode coolmath --outDir submission/build-coolmath --emptyOutDir",
     "preview": "vite preview",
     "typecheck": "tsc",
     "lint": "oxlint --deny-warnings src e2e tools",

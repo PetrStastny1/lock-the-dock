@@ -3,7 +3,9 @@ import { chaptersOf } from '../content/index.ts'
 import { FINISHES, HINT_PRICE, THEMES, isUnlocked, nextFinish, seals, totalStars, type FinishId, type Progress, type Reward } from '../game/logic/progress.ts'
 import type { Level } from '../game/logic/rules.ts'
 import { t } from '../i18n/index.ts'
+import { ENGLISH_ONLY, HAS_ADS } from '../platform/index.ts'
 import { icon, type IconName } from './icons.ts'
+import { land } from './places.ts'
 
 const coin = (sm = false) => `<span class="coin${sm ? ' sm' : ''}" aria-hidden="true"></span>`
 export const starRow = (n: number, cls = 'stars') =>
@@ -15,19 +17,19 @@ export function coinsPill(coins: number): string {
 
 export interface TitleModel {
   progress: Progress
-  next: { label: string; sub: string }
+  next: { label: string; sub: string; action: 'continue' | 'levels' }
+  /** The harbour behind the title: the chapter the player is in. */
+  place: number
   dailyOpen: boolean
   dailyLabel: string
   /** Today's puzzle is solved: the tile shows a check and the countdown. */
   dailySolved: boolean
   /** Days in the live streak (badge on the Daily button). */
   streak: number
-  /** The preview board plays in Noir (the cover's look) for a player who does not own Noir yet. */
-  tease: boolean
 }
 
-/** The scene behind every screen: dusk sky, harbour water and a few drifting stones (CSS only, no images). */
-export const scene = () => `<div class="scene" aria-hidden="true"><i class="sky"></i><i class="sea"></i><i class="drift d1"></i><i class="drift d2"></i><i class="drift d3"></i></div>`
+/** The scene behind every screen: the sky, water and skyline of the chapter's harbour and a few drifting stones. */
+export const scene = (place = 1) => `<div class="scene" aria-hidden="true"><i class="sky"></i>${land(place)}<i class="sea"></i><i class="drift d1"></i><i class="drift d2"></i><i class="drift d3"></i></div>`
 
 /** A chunky round icon button with a caption under it. */
 const roundBtn = (action: string, name: IconName, caption: string, badge = '', cls = '', label = caption) =>
@@ -38,8 +40,8 @@ export function titleScreen(m: TitleModel): string {
     ? roundBtn('daily', 'calendar', t('daily'), `<span class="bubble">${icon('lock', 'sm')}</span>`, 'locked', `${t('daily')} · ${t('unlockAt', { n: 5 })}`)
     : roundBtn('daily', 'calendar', m.dailySolved ? m.dailyLabel : t('daily'), m.dailySolved ? `<span class="bubble ok">${icon('check', 'sm')}</span>` : m.streak > 0 ? `<span class="bubble hot">${m.streak}</span>` : '', '', `${t('daily')} · ${m.dailyLabel}`)
   return `
-  <main class="screen title-screen">
-    ${scene()}
+  <main class="screen title-screen" data-place="${m.place}">
+    ${scene(m.place)}
     <header class="topbar">
       ${coinsPill(m.progress.coins)}
       <span class="grow"></span>
@@ -50,9 +52,9 @@ export function titleScreen(m: TitleModel): string {
       <h1 class="logo"><span>Lock</span><em>stone</em></h1>
       <p class="tagline">${t('tagline')}</p>
     </section>
-    <section class="stage" data-demo${m.tease ? ` data-theme="noir"><p class="tease">${icon('gem')}${t('noirTease')}</p>` : '>'}</section>
+    <section class="stage" data-demo></section>
     <nav class="menu">
-      <button class="btn primary play" data-action="continue">${icon('play')}<span class="label"><span>${m.next.label}</span><span class="sub">${m.next.sub}</span></span></button>
+      <button class="btn primary play" data-action="${m.next.action}">${icon('play')}<span class="label"><span>${m.next.label}</span><span class="sub">${m.next.sub}</span></span></button>
       <div class="row">
         ${daily}
         ${roundBtn('levels', 'map', t('levels'), totalStars(m.progress) > 0 ? `<span class="starcount" aria-hidden="true"><i class="star on"></i>${totalStars(m.progress)}</span>` : '', '', `${t('levels')} · ${totalStars(m.progress)} ★`)}
@@ -62,6 +64,7 @@ export function titleScreen(m: TitleModel): string {
 }
 
 export interface PlayModel {
+  place: number
   kicker: string
   name: string
   coins: number
@@ -70,8 +73,8 @@ export interface PlayModel {
 
 export function playScreen(m: PlayModel): string {
   return `
-  <main class="screen play-screen">
-    ${scene()}
+  <main class="screen play-screen" data-place="${m.place}">
+    ${scene(m.place)}
     <header class="topbar">
       <button class="iconbtn" data-action="pause" aria-label="${t('pause')}">${icon('pause')}</button>
       <div class="lvl"><span class="kicker" data-kicker>${m.kicker}</span><span class="lvlname" data-name>${m.name}</span></div>
@@ -115,7 +118,14 @@ export interface ResultModel {
   prompt: FinishId | null
   canDouble: boolean
   hasNext: boolean
+  /** This win completed a chapter: its number and whether every level has 3 stars. */
+  chapter: { n: number; perfect: boolean; last: boolean } | null
+  /** This win completed the campaign: stars earned and possible, number of levels. */
+  finale: { have: number; all: number; levels: number; dailyOpen: boolean } | null
 }
+
+/** A strip of a chapter's harbour. */
+const postcard = (place: number, inside = '') => `<div class="postcard" data-place="${place}" aria-hidden="true">${land(place)}${inside}</div>`
 
 /** Result: a centred celebration panel with a ribbon, big stars (the middle one larger), a coin count-up and a big Next. */
 export function resultSheet(m: ResultModel): string {
@@ -130,6 +140,12 @@ export function resultSheet(m: ResultModel): string {
     : `<div class="progressbar"><small>${t('allFinishes')}</small></div>`
   const burst = `<span class="starburst" aria-hidden="true">${Array.from({ length: 14 }, (_, k) => `<i style="--a:${Math.round((k / 14) * 360)}deg;--d:${4.5 + (k % 3) * 1.2}rem;--delay:${200 + m.reward.stars * 160}ms"></i>`).join('')}</span>`
   const stars = `<div class="bigstars" aria-label="${m.reward.stars}/3"><span class="sunburst" aria-hidden="true"></span>${[1, 2, 3].map((k) => `<i class="star${k <= m.reward.stars ? ' on' : ''}" style="--delay:${200 + k * 180}ms"></i>`).join('')}${m.reward.stars === 3 ? burst : ''}</div>`
+  const sealed = m.chapter ? `<span class="seal ${m.chapter.perfect ? 'perfect' : 'cleared'}">${icon('check')}</span>` : ''
+  const stop = m.finale
+    ? `<div class="nextstop">${postcard(10, sealed)}<b>${t('allDoneBody', { have: m.finale.have, all: m.finale.all })}</b></div>`
+    : m.chapter && !m.chapter.last
+      ? `<div class="nextstop">${postcard(m.chapter.n + 1, sealed)}<b>${t('nextStop', { name: t(`chapter.${m.chapter.n + 1}`) })}</b></div>`
+      : ''
   const badge = m.reward.perfect && !m.daily ? ` <span class="badge">${t('perfect')}</span>` : m.reward.best && !m.reward.firstClear ? ` <span class="badge">${t('newBest')}</span>` : ''
   const line = `<div class="result-line">${icon('footprints', 'sm')} ${t('movesOf', { moves: m.moves, opt: m.par })}${badge}</div>`
   const streak = m.daily ? `<div class="result-line">${icon('flame')} ${t('streakDays', { n: m.daily.streak })} · ${t('comingTomorrow', { h: m.daily.hours })}</div>` : ''
@@ -138,14 +154,17 @@ export function resultSheet(m: ResultModel): string {
     ? `<button class="btn primary big" data-action="continue">${icon('play')} ${t('continueLevel', { n: m.daily.journeyLevel })}</button>`
     : m.hasNext
       ? `<button class="btn primary big" data-action="next">${t('next')} ${icon('chevron-right')}</button>`
-      : `<button class="btn primary big" data-action="levels">${icon('map')} ${t('levelsBtn')}</button>`
-  const double = m.canDouble ? `<button class="btn video" data-action="double">${icon('clapperboard')} ${t('doubleCoins')} (+${m.reward.coins})</button>` : ''
+      : m.finale?.dailyOpen
+        ? `<button class="btn primary big" data-action="daily">${icon('calendar')} ${t('playDaily')}</button>`
+        : `<button class="btn primary big" data-action="levels">${icon('map')} ${t('levelsBtn')}</button>`
+  const double = HAS_ADS && m.canDouble ? `<button class="btn video" data-action="double">${icon('clapperboard')} ${t('doubleCoins')} (+${m.reward.coins})</button>` : ''
   // The last level already offers Levels as its primary action; the daily result offers the title instead.
   const second = m.daily || !m.hasNext ? `<button class="iconbtn round" data-action="home" aria-label="${t('home')}" title="${t('home')}">${icon('house')}</button>` : `<button class="iconbtn round" data-action="levels" aria-label="${t('levelsBtn')}" title="${t('levelsBtn')}">${icon('map')}</button>`
-  return sheet(m.daily ? t('wonDaily') : t('won'), `${stars}${line}${streak}${coins}${bar}
+  const title = m.finale ? t('allDone', { n: m.finale.levels }) : m.chapter ? t('chapterDone') : m.daily ? t('wonDaily') : t('won')
+  return sheet(title, `${stars}${line}${streak}${stop}${coins}${stop ? '' : bar}
     <div class="actions">${primary}${double}
       <div class="minor"><button class="iconbtn round" data-action="replay" aria-label="${t('replay')}" title="${t('replay')}">${icon('rotate-ccw')}</button>${second}</div>
-    </div>`, { close: false, cls: 'result' })
+    </div>`, { close: false, cls: `result${stop ? ' chapterdone' : ''}` })
 }
 
 export function pauseSheet(progress: Progress): string {
@@ -162,8 +181,29 @@ export function settingsRows(progress: Progress): string {
   const seg = (name: string, value: string, current: boolean, label: string) => `<button data-action="set" data-key="${name}" data-value="${value}" aria-pressed="${current}">${label}</button>`
   return `
     <div class="setting"><span>${icon(s.sound ? 'volume-2' : 'volume-x')} ${t('sound')}</span><span class="seg">${seg('sound', 'on', s.sound, t('on'))}${seg('sound', 'off', !s.sound, t('off'))}</span></div>
-    <div class="setting"><span>${icon('vibrate')} ${t('vibration')}</span><span class="seg">${seg('vibration', 'on', s.vibration, t('on'))}${seg('vibration', 'off', !s.vibration, t('off'))}</span></div>
-    <div class="setting"><span>${icon('languages')} ${t('language')}</span><span class="seg">${seg('lang', 'auto', s.lang === null, t('langAuto'))}${seg('lang', 'en', s.lang === 'en', 'EN')}${seg('lang', 'cs', s.lang === 'cs', 'CS')}</span></div>`
+    ${canVibrate ? `<div class="setting"><span>${icon('vibrate')} ${t('vibration')}</span><span class="seg">${seg('vibration', 'on', s.vibration, t('on'))}${seg('vibration', 'off', !s.vibration, t('off'))}</span></div>` : ''}
+    ${ENGLISH_ONLY ? '' : `<div class="setting"><span>${icon('languages')} ${t('language')}</span><span class="seg">${seg('lang', 'auto', s.lang === null, t('langAuto'))}${seg('lang', 'en', s.lang === 'en', 'EN')}${seg('lang', 'cs', s.lang === 'cs', 'CS')}</span></div>`}
+    <button class="linkrow" data-action="howto">${icon('help')} ${t('howto')}${icon('chevron-right', 'go')}</button>`
+}
+
+/** Phones only: a computer has nothing to vibrate, so the row would be a dead switch. */
+const canVibrate = 'vibrate' in navigator && window.matchMedia('(pointer: coarse)').matches
+
+/** Every rule again, each with the tile it is about. Opened from Settings and from the pause sheet. */
+export function howtoSheet(): string {
+  const tile = (cls: string, inside = '') => `<span class="pic board"><span class="tile ${cls}"><span class="face"></span>${inside}</span></span>`
+  const rows: [string, string][] = [
+    [`<span class="pic board"><span class="gapcell"></span></span>`, t('howMove')],
+    [tile('c0 locked', `<b class="lockmark">${icon('lock')}</b>`), t('howLock')],
+    [tile('c1', `<i class="slotno" style="--x:0;--y:0;--lane:var(--c1)">1</i>`), t('howDocks')],
+    [tile('groove-x'), t('howRails')],
+    [tile('bolt bolted b0'), t('howBolts')],
+    [`<span class="pic">${icon('footprints')}</span>`, t('howLimit')],
+    [`<span class="pic">${starRow(3)}</span>`, t('howStars')],
+  ]
+  return sheet(t('howto'), `<ul class="howto">${rows.map(([pic, text]) => `<li>${pic}<span>${text}</span></li>`).join('')}</ul>
+    <p class="keysline">${t('keys')}</p>
+    <div class="actions"><button class="btn primary" data-action="close">${t('close')}</button></div>`, { cls: 'howtosheet' })
 }
 
 export function settingsSheet(progress: Progress): string {
@@ -185,7 +225,7 @@ export function hintSheet(coins: number, adsEnabled: boolean): string {
   return sheet(t('hint'), `<p>${t('hintPrice')}</p>${enough ? '' : `<p>${t('noCoins')}</p>`}
     <div class="actions">
       <button class="btn primary" data-action="hint-coins" ${enough ? '' : 'disabled'}>${coin()} ${t('useCoins', { n: HINT_PRICE })}</button>
-      ${adsEnabled ? `<button class="btn video" data-action="hint-video">${icon('clapperboard')} ${t('watchHint')}</button>` : ''}
+      ${HAS_ADS && adsEnabled ? `<button class="btn video" data-action="hint-video">${icon('clapperboard')} ${t('watchHint')}</button>` : ''}
     </div>`)
 }
 
@@ -198,7 +238,7 @@ const wind = (n: number) => 50 + Math.sin(n * 0.75) * 30
 const NODE_STEP = 5.5
 
 /** Level map: each chapter is a ribbon and a winding path of round level nodes with their stars. */
-export function levelsScreen(progress: Progress, levels: readonly Level[], currentId: string): string {
+export function levelsScreen(progress: Progress, levels: readonly Level[], currentId: string, place: number): string {
   const chapters = chaptersOf(levels)
   const sealList = seals(progress, levels)
   const body = chapters.map((group, ci) => {
@@ -218,12 +258,12 @@ export function levelsScreen(progress: Progress, levels: readonly Level[], curre
         ? `<button class="${cls}" ${pos} data-action="open" data-id="${level.id}" aria-label="${name}${s ? ` · ${s}/3 ★` : ''}">${dockMark(level)}<span class="n">${n}</span>${s ? starRow(s) : ''}</button>`
         : `<button class="lvlbtn locked${dock ? ' dock' : ''}" ${pos} disabled aria-label="${name} · ${t('locked')}">${dockMark(level)}${icon('lock', 'sm')}</button>`
     })
-    return `<section class="chapter"><h3 class="ribbon"><small>${t('chapterN', { n: ci + 1 })}</small><span>${t(`chapter.${ci + 1}`)}</span><span class="seal ${seal.perfect ? 'perfect' : seal.cleared ? 'cleared' : ''}">${icon(seal.cleared ? 'check' : 'lock')}</span></h3>
+    return `<section class="chapter${isUnlocked(progress, levels, first) ? '' : ' ahead'}">${postcard(ci + 1)}<h3 class="ribbon"><small>${t('chapterN', { n: ci + 1 })}</small><span>${t(`chapter.${ci + 1}`)}</span><span class="seal ${seal.perfect ? 'perfect' : seal.cleared ? 'cleared' : ''}">${icon(seal.cleared ? 'check' : 'lock')}</span></h3>
       <div class="trail" style="height:${(group.length * NODE_STEP).toFixed(1)}rem"><svg class="trailpath" viewBox="0 0 100 ${(group.length * NODE_STEP).toFixed(1)}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${points}" vector-effect="non-scaling-stroke" /></svg>${nodes.join('')}</div></section>`
   })
   return `
-  <main class="screen listscreen mapscreen">
-    ${scene()}
+  <main class="screen listscreen mapscreen" data-place="${place}">
+    ${scene(place)}
     <header class="topbar">
       <button class="iconbtn" data-action="home" aria-label="${t('back')}">${icon('chevron-left')}</button>
       <div class="lvl"><span class="lvlname">${t('levels')}</span></div>

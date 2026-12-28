@@ -14,7 +14,7 @@ const OUT = new URL('./out/', import.meta.url)
 const CAP = 600_000
 
 type J = Omit<JourneySpec, 'choke'> & { choke?: number }
-const j = (w: number, h: number, walls: number, cargo: number, railsH = 0, railsV = 0, choke = 0.85): J => ({ w, h, walls, cargo, railsH, railsV, choke })
+const j = (w: number, h: number, walls: number, cargo: number, railsH = 0, railsV = 0, choke = 0.85, bolts = 0): J => ({ w, h, walls, cargo, railsH, railsV, choke, bolts })
 const d = (w: number, h: number, walls: number, colours: number, bends = 1): DocksSpec => ({ w, h, walls, colours, bends })
 
 interface Chapter<S> {
@@ -45,16 +45,16 @@ const JOURNEY: Chapter<J>[] = [
   { specs: [j(5, 4, 1, 3), j(6, 4, 3, 3), j(5, 5, 4, 3)], pool: 45, maxNaive: 0.5, minTraps: 1, minDead: 0.03 },
   // 5 Counted moves.
   { specs: [j(6, 4, 3, 2), j(5, 5, 4, 3), j(6, 4, 2, 2, 1, 0), j(5, 4, 2, 3)], pool: 45, minTraps: 1, maxNaive: ORDER, minDead: 0.04, limited: (p) => p % 5 !== 1 },
-  // 6 Rails and passages.
-  { specs: [j(6, 4, 4, 2, 1, 1, 1), j(5, 5, 4, 3, 1, 0, 1), j(6, 5, 5, 2, 1, 1, 1), j(6, 4, 3, 2, 1, 1, 1)], pool: 30, minTraps: 1, maxNaive: ORDER, railsMatter: true, minDead: 0.04 },
+  // 6 Bolts: tiles that hold until their colour is locked (the new rule of the second half).
+  { specs: [j(5, 4, 1, 2, 0, 0, 1, 1), j(6, 4, 2, 2, 0, 0, 1, 1), j(5, 5, 3, 2, 0, 0, 1, 2), j(6, 4, 2, 3, 0, 0, 1, 2)], pool: 40, minTraps: 1, maxNaive: ORDER, minDead: 0.03 },
   // 7 Detours: delivering straight to the pads fails in every order.
   { specs: [j(6, 4, 3, 2, 0, 0, 1), j(5, 5, 4, 2, 0, 0, 1), j(6, 4, 3, 3, 0, 0, 1), j(5, 4, 2, 2, 0, 0, 1)], pool: 35, maxNaive: 0, minDead: 0.04 },
-  // 8 Heavy load: three cargo and rails.
-  { specs: [j(5, 4, 3, 3, 1, 0), j(4, 4, 0, 3, 0, 1), j(6, 4, 4, 3, 0, 1)], pool: 40, maxNaive: 0.5, railsMatter: true, minDead: 0.04 },
+  // 8 Heavy load: three cargo with rails or bolts.
+  { specs: [j(5, 4, 3, 3, 1, 0), j(5, 5, 3, 3, 0, 0, 0.85, 2), j(6, 4, 4, 3, 0, 1)], pool: 40, maxNaive: 0.5, railsMatter: true, minDead: 0.04 },
   // 9 Tight budget.
-  { specs: [j(6, 4, 3, 3), j(5, 5, 4, 2, 1, 1), j(6, 5, 5, 2), j(5, 4, 2, 3)], pool: 45, minTraps: 2, maxNaive: ORDER, minDead: 0.05, limited: (p) => p % 5 !== 1 },
+  { specs: [j(6, 4, 3, 3), j(5, 5, 4, 2, 1, 0, 0.85, 1), j(6, 5, 5, 2), j(5, 4, 2, 3, 0, 0, 0.85, 1)], pool: 45, minTraps: 2, maxNaive: ORDER, minDead: 0.05, limited: (p) => p % 5 !== 1 },
   // 10 Masters.
-  { specs: [j(6, 4, 3, 3), j(5, 5, 4, 3), j(7, 5, 6, 2, 1, 1), j(5, 4, 3, 3, 1, 0)], pool: 45, minTraps: 2, maxNaive: 0.5, minDead: 0.05, limited: (p) => p % 2 === 0 },
+  { specs: [j(6, 4, 3, 3), j(5, 5, 4, 3, 0, 0, 0.85, 2), j(7, 5, 6, 2, 1, 1), j(5, 4, 3, 3, 1, 0, 0.85, 1)], pool: 45, minTraps: 2, maxNaive: 0.5, minDead: 0.05, limited: (p) => p % 2 === 0 },
 ]
 
 const DOCKS: Chapter<DocksSpec>[] = [
@@ -71,17 +71,28 @@ interface Scored {
 }
 
 const railCount = (level: Level) => level.rows.join('').replace(/[^-|]/g, '').length
+const boltCount = (level: Level) => level.rows.join('').replace(/[^abc]/g, '').length
 const share = (runs: number[]) => (runs.length ? runs.filter(Number.isFinite).length / runs.length : 1)
 
 function difficulty(level: Level, a: Analysis, runs: number[]): number {
   const tiles = level.mode === 'journey' ? (level.targets?.length ?? 0) : (level.lanes?.length ?? 0)
-  return a.opt * 0.05 + a.trapMoves * 0.8 + a.deadShare * 12 + (1 - share(runs)) * 5 + tiles * 0.8 + railCount(level) * 0.4 - a.firstOptimalMoves * 0.3
+  return a.opt * 0.05 + a.trapMoves * 0.8 + a.deadShare * 12 + (1 - share(runs)) * 5 + tiles * 0.8 + railCount(level) * 0.4 + boltCount(level) * 0.4 - a.firstOptimalMoves * 0.3
 }
 
 function railsMatter(level: Level, a: Analysis): boolean {
   const plain: Level = { ...level, rows: level.rows.map((r) => r.replace(/[-|]/g, '.')) }
   const b = analyse(plain, parseCells(plain), CAP)
   return !b || b.opt <= a.opt - 2 || b.deadShare < a.deadShare - 0.02
+}
+
+/** A bolt must both hold the player up (plain tiles solve faster or safer) and open the way later (walls do not do the job). */
+function boltsMatter(level: Level, a: Analysis): boolean {
+  const plain: Level = { ...level, rows: level.rows.map((r) => r.replace(/[abc]/g, '.')) }
+  const b = analyse(plain, parseCells(plain), CAP)
+  if (b && b.opt > a.opt - 2 && b.deadShare >= a.deadShare - 0.02) return false
+  const walls: Level = { ...level, rows: level.rows.map((r) => r.replace(/[abc]/g, '#')) }
+  const c = analyse(walls, parseCells(walls), CAP)
+  return !c || c.opt >= a.opt + 2
 }
 
 function hand(rows: string[], targets: [number, number][]): Level {
@@ -115,6 +126,7 @@ function score(level: Level, ch: Chapter<unknown>): Scored | null {
   const runs = level.mode === 'journey' ? naiveRuns(level) : []
   if (ch.maxNaive !== undefined && share(runs) > ch.maxNaive) return null
   if (ch.railsMatter && railCount(level) > 0 && !railsMatter(level, a)) return null
+  if (boltCount(level) > 0 && !boltsMatter(level, a)) return null
   return { level, a, naive: runs, score: difficulty(level, a, runs) }
 }
 
@@ -170,7 +182,12 @@ function buildChapter(mode: 'journey' | 'docks', n: number): Level[] {
       .sort((x, y) => x.a.opt - y.a.opt || y.a.deadShare - x.a.deadShare)[0]
     levels.push(finish(trap, `${prefix}3`, n, false))
     const sorted = pool(mode, chapter as Chapter<J>, seedBase + n * 131)
-    spread(sorted, 12, 0).forEach((s, i) => levels.push(finish(s, `${prefix}${i + 4}`, n, false)))
+    // The first chapter climbs by the moves a player needs, without jumps.
+    const picks = spread(sorted, 9, 0).sort((x, y) => parFor(x.level, x.a, x.naive) - parFor(y.level, y.a, y.naive))
+    // Three easy trays with one grooved tile (levels 7, 10 and 13 of the Journey), so the first chapter is not one idea only.
+    const rails = pool('journey', { specs: [j(5, 4, 1, 2, 1, 0, 1), j(4, 4, 0, 2, 0, 1, 1), j(5, 4, 1, 2, 0, 1, 1)], pool: 24, maxOpt: 20, minTraps: 1, maxNaive: ORDER, minDead: 0.03, railsMatter: true }, 5501).sort((x, y) => x.a.opt - y.a.opt)
+    ;[3, 6, 9].forEach((at, k) => picks.splice(at, 0, rails[Math.round(((k + 0.5) / 3) * (rails.length - 1))]))
+    picks.forEach((s, i) => levels.push(finish(s, `${prefix}${i + 4}`, n, false)))
   } else if (mode === 'docks' && n === 1) {
     // First three docks: straight lanes only, two colours, small trays.
     const intro = pool('docks', { specs: [d(3, 2, 0, 2, 0), d(4, 2, 0, 2, 0), d(5, 2, 0, 2, 0)], pool: 24, minOpt: 5 }, 9101)
@@ -178,6 +195,11 @@ function buildChapter(mode: 'journey' | 'docks', n: number): Level[] {
     const picks = [easy.find((s) => s.level.w === 3)!, easy.find((s) => s.level.w === 4 && s.a.opt >= 8)!, easy.find((s) => s.level.w === 5 && s.a.opt >= 10)!]
     picks.forEach((s, i) => levels.push(finish(s, `${prefix}${i + 1}`, n, false)))
     spread(pool(mode, chapter as Chapter<DocksSpec>, seedBase + n * 131), 12, 0.05).forEach((s, i) => levels.push(finish(s, `${prefix}${i + 4}`, n, false)))
+  } else if (mode === 'journey' && n === 6) {
+    // The new rule is met on two small trays with one bolt, then the chapter goes on as the others.
+    const intro = pool('journey', { specs: [j(5, 4, 2, 2, 0, 0, 1, 1), j(5, 4, 3, 2, 0, 0, 1, 1), j(6, 4, 3, 2, 0, 0, 1, 1)], pool: 20, minOpt: 9, maxOpt: 22, maxNaive: ORDER, minDead: 0.02 }, 7701).sort((x, y) => x.a.opt - y.a.opt)
+    const picks = [intro[0], intro[Math.floor(intro.length / 2)], ...spread(pool(mode, chapter as Chapter<J>, seedBase + n * 131), 13)]
+    picks.forEach((s, i) => levels.push(finish(s, `${prefix}${base + i + 1}`, n, false)))
   } else {
     const sorted = pool(mode, chapter as Chapter<J | DocksSpec>, seedBase + n * 131)
     spread(sorted, 15).forEach((s, i) => levels.push(finish(s, `${prefix}${base + i + 1}`, n, chapter.limited?.(i + 1) ?? false)))

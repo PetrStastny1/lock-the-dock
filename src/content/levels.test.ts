@@ -6,6 +6,7 @@ import { laneBends } from '../game/logic/generate.ts'
 import { naiveRuns } from '../game/logic/naive.ts'
 import { parOf, smartPar } from '../game/logic/par.ts'
 import { FIRST_DOCK_AFTER, weave } from './weave.ts'
+import { DAILY_UNLOCK } from '../game/logic/progress.ts'
 import levels from './levels.json' with { type: 'json' }
 
 const all = levels as Level[]
@@ -35,6 +36,10 @@ test('the first dock comes right after the lock rule (level 9), then about every
   for (let ch = 1; ch <= 10; ch++) assert.ok(all.some((l) => l.chapter === ch && l.mode === 'docks'), `chapter ${ch}`)
   const colours = docks.map((l) => l.lanes!.length)
   assert.deepEqual(colours, [...colours].sort())
+})
+
+test('the daily puzzle opens with the level the button names (level 5)', () => {
+  assert.equal(all.findIndex((l) => l.id === DAILY_UNLOCK), 4)
 })
 
 test('every level is well formed: one gap, nothing starts locked, lanes start on the rim, limits leave room', () => {

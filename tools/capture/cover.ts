@@ -1,17 +1,18 @@
 // Store covers from the real board renderer, tuned to read at CrazyGames grid size (~240 px wide): a small tray with
 // few large tiles, a big lock on the tile that just locked, bold colour and the title as the only text.
 // Opened by tools/capture/media.ts: cover.html?w=1920&h=1080&v=docks-noir
-//   v = docks-noir (shipped), docks-atelier, journey-noir, journey-atelier (the round-2 cover)
+//   v = docks-atelier (shipped: the look and the kind of tray a new player meets), docks-noir, journey-noir, journey-atelier
 import '../../src/styles/main.css'
 import { DOCKS, JOURNEY } from '../../src/content/index.ts'
 import { lockedMask } from '../../src/game/logic/rules.ts'
 import { act, startSession } from '../../src/game/logic/session.ts'
 import { BoardView } from '../../src/ui/board.ts'
+import { land } from '../../src/ui/places.ts'
 
 const params = new URLSearchParams(location.search)
 const W = Number(params.get('w') ?? 1920)
 const H = Number(params.get('h') ?? 1080)
-const variant = params.get('v') ?? 'docks-noir'
+const variant = params.get('v') ?? 'docks-atelier'
 const [mode, theme] = variant.split('-') as ['docks' | 'journey', 'noir' | 'atelier']
 const bold = variant !== 'journey-atelier'
 document.documentElement.dataset.theme = theme
@@ -46,6 +47,7 @@ style.textContent = `
   .tile.locked .face { transform: scale(0.94); }` : ''}
 `
 document.head.append(style)
+document.body.insertAdjacentHTML('afterbegin', `<div class="scene" style="z-index:-1">${land(1)}</div>`)
 
 // Docks: the smallest three-colour yard (4×3, twelve big tiles), played until most slots are locked.
 // Journey: a three-cargo tray with two cargo locked.

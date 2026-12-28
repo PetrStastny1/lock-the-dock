@@ -13,3 +13,4 @@
 - Checks: lint, typecheck, unit 62/62, e2e 29/29 (E2E_PORT=44717), build + both CG builds and zips rebuilt.
 - Waiting on Petr: merge of `polish/final-critic` into the release branch; consent to submit (portal-submit); help rules (undo cost cap), game UI direction A and the merged campaign k potvrzení.
 - Open (1.1, after CG metrics): chapter 1 variety (critic 2 #3 / 3 #5 / final #5), par spikes at d9 and d41 in the merged order; see docs/plan/REPORT.md.
+- 2026-12-28 (`prep/portals-2026-12-28`): independent check before sending (CrazyGames and Coolmath Games) said NEODESÍLAT; fixed: bolted tiles as the new rule of the second half (chapters 6, 8, 9, 10; levels regenerated), three easy grooved trays in chapter 1, a place per chapter (`src/ui/places.ts`), How to play, tips in the daily, chapter and campaign endings, type ≥ 11 px at 800×450, tap queue, tray that keeps its place, covers and videos in the default look. New build `npm run build:coolmath`.

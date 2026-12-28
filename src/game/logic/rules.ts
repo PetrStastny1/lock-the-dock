@@ -5,6 +5,8 @@ export const PLAIN = 1
 export const RAIL_H = 2
 export const RAIL_V = 3
 export const WALL = 4
+/** Bolted stone tile of colour c is BOLT + c (Journey): it stays put until the cargo of that colour is locked, then it is a plain tile. */
+export const BOLT = 5
 /** Coloured tile of colour c is COLOUR + c (cargo in Journey, every tile in Docks). */
 export const COLOUR = 8
 
@@ -17,7 +19,7 @@ export interface Level {
   mode: Mode
   w: number
   h: number
-  /** '#' wall, '_' gap, '.' plain, '-' rail moving left/right, '|' rail moving up/down, 'A'..'C' coloured tile. */
+  /** '#' wall, '_' gap, '.' plain, '-' rail moving left/right, '|' rail moving up/down, 'A'..'C' coloured tile, 'a'..'c' tile bolted by that colour. */
   rows: string[]
   /** Journey: pad cell index for each cargo colour (index = colour). */
   targets?: number[]
@@ -53,6 +55,7 @@ function codeOf(ch: string): number {
     case '-': return RAIL_H
     case '|': return RAIL_V
     case '#': return WALL
+    case 'a': case 'b': case 'c': return BOLT + ch.charCodeAt(0) - 97
     default: {
       const c = ch.charCodeAt(0) - 65
       if (c < 0 || c > 3) throw new Error(`Unknown cell "${ch}"`)
@@ -67,7 +70,7 @@ export function rowsOf(cells: Cells, w: number): string[] {
     let row = ''
     for (let x = 0; x < w; x++) {
       const v = cells[y * w + x]
-      row += v === GAP ? '_' : v === PLAIN ? '.' : v === RAIL_H ? '-' : v === RAIL_V ? '|' : v === WALL ? '#' : String.fromCharCode(65 + v - COLOUR)
+      row += v === GAP ? '_' : v === PLAIN ? '.' : v === RAIL_H ? '-' : v === RAIL_V ? '|' : v === WALL ? '#' : v < COLOUR ? String.fromCharCode(97 + v - BOLT) : String.fromCharCode(65 + v - COLOUR)
     }
     rows.push(row)
   }
@@ -75,6 +78,13 @@ export function rowsOf(cells: Cells, w: number): string[] {
 }
 
 export const colourOf = (v: number): number => (v >= COLOUR ? v - COLOUR : -1)
+/** Colour whose lock frees this bolted tile, or -1. */
+export const boltOf = (v: number): number => (v >= BOLT && v < COLOUR ? v - BOLT : -1)
+/** Is the tile value `v` still bolted down? Its colour's cargo is not locked yet. */
+export function isBolted(cells: Cells, locked: Uint8Array, v: number): boolean {
+  const c = boltOf(v)
+  return c >= 0 && locked[cells.indexOf(COLOUR + c)] !== 1
+}
 
 export function gapOf(cells: Cells): number {
   return cells.indexOf(GAP)
@@ -126,6 +136,7 @@ export function canSlide(cells: Cells, locked: Uint8Array, w: number, from: numb
   const horizontal = Math.abs(from - gap) === 1
   if (v === RAIL_H && !horizontal) return false
   if (v === RAIL_V && horizontal) return false
+  if (isBolted(cells, locked, v)) return false
   const dx = Math.abs((from % w) - (gap % w))
   const dy = Math.abs(Math.floor(from / w) - Math.floor(gap / w))
   return dx + dy === 1
@@ -188,7 +199,7 @@ export function smartMoves(level: Level, cells: Cells, tile: number, dir: Dir): 
   const dest = neighbour(w, h, tile, dir)
   if (dest < 0 || cells[dest] === WALL || locked[dest] || locked[tile]) return null
   const v = cells[tile]
-  if (v === GAP || v === WALL) return null
+  if (v === GAP || v === WALL || isBolted(cells, locked, v)) return null
   if (v === RAIL_H && (dir === 'up' || dir === 'down')) return null
   if (v === RAIL_V && (dir === 'left' || dir === 'right')) return null
   const gap = gapOf(cells)

@@ -23,6 +23,7 @@ import {
   isCleared,
   isUnlocked,
   liveStreak,
+  totalStars,
   spend,
   useBankedHint,
   useFreeHint,
@@ -32,18 +33,19 @@ import {
   type ThemeId,
 } from '../game/logic/progress.ts'
 import { parOf } from '../game/logic/par.ts'
-import type { Level } from '../game/logic/rules.ts'
+import { colourOf, type Level } from '../game/logic/rules.ts'
 import { act, movesAt, outOfMoves, progressOf, rewindTo, sessionWon, starMoves, startSession, undo, type Session } from '../game/logic/session.ts'
 import { browserStore, loadProgress, saveProgress } from '../game/storage/save.ts'
 import { SolverClient } from '../game/worker/client.ts'
 import { chooseLang, setLang, t, type Lang, type TextKey } from '../i18n/index.ts'
-import { createPlatform, type AdHooks } from '../platform/index.ts'
+import { HAS_ADS, createPlatform, type AdHooks } from '../platform/index.ts'
 import { BoardView } from '../ui/board.ts'
 import { icon } from '../ui/icons.ts'
 import {
   collectionScreen,
   confirmSheet,
   hintSheet,
+  howtoSheet,
   levelsScreen,
   outOfMovesSheet,
   pauseSheet,
@@ -168,12 +170,29 @@ function openSheet(html: string): void {
 
 // ---------- title ----------
 
-function nextJourney(): { index: number; label: string; sub: string } {
+interface NextStep {
+  index: number
+  label: string
+  sub: string
+  action: 'continue' | 'levels'
+}
+
+/** What the big button does: the next level; after the whole campaign, the first level still short of 3 stars. */
+function nextJourney(): NextStep {
+  if (LEVELS.every((l) => isCleared(progress, l.id))) {
+    const short = LEVELS.findIndex((l) => progress.stars[l.id] < 3)
+    return short < 0
+      ? { index: LEVELS.length - 1, label: t('levels'), sub: t('allDoneShort'), action: 'levels' }
+      : { index: short, label: t('play'), sub: t('starsAt', { n: short + 1 }), action: 'continue' }
+  }
   const index = continueIndex(progress, LEVELS)
   const level = LEVELS[index]
   const fresh = Object.keys(progress.stars).length === 0
-  return { index, label: fresh ? t('play') : t('continue'), sub: `${t('levelN', { n: index + 1 })}${level.mode === 'docks' ? ` · ${t('docksLevel')}` : ''}` }
+  return { index, label: fresh ? t('play') : t('continue'), sub: `${t('levelN', { n: index + 1 })}${level.mode === 'docks' ? ` · ${t('docksLevel')}` : ''}`, action: 'continue' }
 }
+
+/** The harbour the player is in now: the chapter of the next level. */
+const placeNow = () => LEVELS[nextJourney().index].chapter
 
 function showTitle(): void {
   leavePlay()
@@ -185,25 +204,24 @@ function showTitle(): void {
   app.innerHTML = titleScreen({
     progress,
     next,
+    place: placeNow(),
     dailyOpen: dailyOpen(),
     dailySolved: settled,
     dailyLabel: progress.daily.last === today() ? t('solvedToday', { h: hoursToNextDaily() }) : settled ? t('dailyClaimed') : streak > 0 ? t('streakDays', { n: streak }) : t('streakNone'),
     streak,
-    tease: noirTease(),
   })
   void runDemo()
 }
 
-/** The cover shows a Noir dock yard: until the player owns Noir, the title preview plays a small dock in Noir. */
-const noirTease = () => !progress.themes.includes('noir')
-const TEASE_LEVEL = 'd2'
+/** The title tray plays a small dock yard, the picture on the cover. */
+const DEMO_LEVEL = 'd2'
 
 /** The title tray plays a short level by itself, so the screen moves and shows the rule. */
 async function runDemo(): Promise<void> {
   const token = ++demoToken
   const host = app.querySelector<HTMLElement>('[data-demo]')
   if (!host) return
-  const level = (noirTease() ? LEVELS.find((l) => l.id === TEASE_LEVEL) : undefined) ?? LEVELS[3] ?? LEVELS[0]
+  const level = LEVELS.find((l) => l.id === DEMO_LEVEL) ?? LEVELS[0]
   host.querySelector('.tray')?.remove()
   const view = new BoardView(host, null)
   demoView = view
@@ -245,8 +263,17 @@ function kickerHtml(label: { kicker: string; chapter?: string }): string {
   return label.chapter ? `<span class="chn">${label.chapter} · </span>${label.kicker}` : label.kicker
 }
 
+const hasRails = (l: Level) => /[-|]/.test(l.rows.join(''))
+const hasBolts = (l: Level) => /[abc]/.test(l.rows.join(''))
+
 function tipFor(track: Track, level: Level, index: number): string | null {
-  if (track !== 'campaign') return null
+  if (track !== 'campaign') {
+    // The daily puzzle may show a tile the campaign has not taught this player yet.
+    const met = (has: (l: Level) => boolean) => LEVELS.some((l) => has(l) && isCleared(progress, l.id))
+    if (hasBolts(level) && !met(hasBolts)) return 'tipBolts'
+    if (hasRails(level) && !met(hasRails)) return 'tipRails'
+    return null
+  }
   const before = LEVELS.slice(0, index)
   // The colour-exit rule is introduced in the tray where it first appears, then the next-slot rule once.
   if (level.mode === 'docks') {
@@ -259,7 +286,7 @@ function tipFor(track: Track, level: Level, index: number): string | null {
   if (index === 1) return 'tipSwipe'
   if (index === 2) return 'tipLock'
   if (index === 3) return 'tipOrder'
-  const hasRails = (l: Level) => /[-|]/.test(l.rows.join(''))
+  if (hasBolts(level) && !before.some(hasBolts)) return 'tipBolts'
   if (hasRails(level) && !before.some(hasRails)) return 'tipRails'
   if (level.limit && !before.some((l) => l.limit)) return 'tipLimit'
   return null
@@ -270,7 +297,7 @@ function openLevel(track: Track, list: readonly Level[], index: number): void {
   screen = 'play'
   const level = list[index]
   const label = kickerFor(track, level, index)
-  app.innerHTML = playScreen({ kicker: kickerHtml(label), name: label.name, coins: progress.coins, hintLabel: t('hint') })
+  app.innerHTML = playScreen({ place: level.chapter || 1, kicker: kickerHtml(label), name: label.name, coins: progress.coins, hintLabel: t('hint') })
   const stage = app.querySelector<HTMLElement>('[data-stage]')!
   const board = new BoardView(stage, {
     action: (slides) => void onAction(slides),
@@ -283,6 +310,8 @@ function openLevel(track: Track, list: readonly Level[], index: number): void {
     if (step.locks) {
       sound.play('lock')
       haptics.buzz(40)
+      const freed = colourOf(play?.session.cells[step.to] ?? 0)
+      if (freed >= 0 && play?.level.rows.join('').includes('abc'[freed])) setTimeout(() => sound.play('select'), 160)
     }
   }
   const session = startSession(level)
@@ -378,7 +407,7 @@ async function onAction(slides: number[]): Promise<void> {
   p.hint = matches ? p.hint.slice(slides.length) : []
   const locked = res.steps.some((s) => s.locks)
   if (locked && p.order.length) p.order = followOrder(p.order, newLocks(p.level, p.session.cells, res.session.cells))
-  if (p.tip && p.tip !== 'tipLock' && p.tip !== 'tipDocks') p.tip = null
+  if (p.tip && p.tip !== 'tipLock' && p.tip !== 'tipDocks' && p.tip !== 'tipBolts') p.tip = null
   p.session = res.session
   const depth = p.session.history.length
   p.checks.length = depth
@@ -399,6 +428,8 @@ async function onAction(slides: number[]): Promise<void> {
     return
   }
   if (p.hint.length) p.board.showHint(p.hint[0])
+  // A tap made during the slide plays now.
+  window.setTimeout(() => p.board.flush(), 0)
   // A known dead line needs no solver run: only the grace before the banner.
   if (p.deadFrom !== null) {
     if (stuckVisible(p.level, p.session.moves, movesAt(p.session, p.deadFrom), false)) showStuck()
@@ -462,7 +493,11 @@ async function checkSolvable(): Promise<void> {
 
 function doUndo(): void {
   const p = play
-  if (!p || p.board.busy) return
+  if (!p) return
+  if (p.board.busy) {
+    p.board.request(doUndo)
+    return
+  }
   const prev = undo(p.session, undoCost(p.level, 1) > 0)
   if (!prev) return
   p.session = prev
@@ -480,7 +515,11 @@ function doUndo(): void {
 /** Rewinds to the latest earlier position the solver can still finish (checked on demand, newest first). */
 async function undoToGood(): Promise<void> {
   const p = play
-  if (!p || p.board.busy) return
+  if (!p) return
+  if (p.board.busy) {
+    p.board.request(() => void undoToGood())
+    return
+  }
   const session = p.session
   let k = p.deadFrom !== null ? p.deadFrom - 1 : session.history.length - 1
   for (; k > 0; k--) {
@@ -536,7 +575,7 @@ async function requestHint(): Promise<void> {
   const free = p.track !== 'daily' && hasFreeHint(progress, freeHintKey(p.level))
   const banked = !free && progress.bankedHints > 0
   if (!free && !banked && progress.coins < hintPrice(1)) {
-    if (platform.adsEnabled) openVideoHint()
+    if (HAS_ADS && platform.adsEnabled) openVideoHint()
     else showToast(t('noCoins'))
     return
   }
@@ -572,7 +611,7 @@ async function runHint(paidWith: 'coins' | 'video' | 'free' | 'banked'): Promise
   if (paidWith === 'coins') {
     const price = hintPrice(result.path.length)
     if (progress.coins < price) {
-      if (platform.adsEnabled) openVideoHint()
+      if (HAS_ADS && platform.adsEnabled) openVideoHint()
       else showToast(t('noCoins'))
       return false
     }
@@ -633,6 +672,8 @@ function onWin(): void {
   p.board.wave()
   let daily: { streak: number } | null = null
   let reward: Reward
+  let chapter: { n: number; perfect: boolean; last: boolean } | null = null
+  let finale: { have: number; all: number; levels: number; dailyOpen: boolean } | null = null
   if (p.track === 'daily') {
     // Started before midnight, finished after: it is still the puzzle of the day it was generated for.
     const res = completeDaily(progress, dailyDayOf(p.level))
@@ -645,7 +686,12 @@ function onWin(): void {
     progress = res.progress
     reward = res.reward
     const after = p.list.filter((l) => l.chapter === p.level.chapter).every((l) => isCleared(progress, l.id))
-    if (!before && after) platform.happytime()
+    if (!before && after) {
+      platform.happytime()
+      const n = p.level.chapter
+      chapter = { n, perfect: p.list.filter((l) => l.chapter === n).every((l) => progress.stars[l.id] === 3), last: n === LEVELS[LEVELS.length - 1].chapter }
+      if (LEVELS.every((l) => isCleared(progress, l.id))) finale = { have: totalStars(progress), all: LEVELS.length * 3, levels: LEVELS.length, dailyOpen: dailyOpen() && !dailySettled(progress, today()) }
+    }
   }
   p.reward = reward
   const prompt = collectPrompt(progress)
@@ -653,7 +699,7 @@ function onWin(): void {
   persist()
   setTimeout(() => {
     if (play !== p) return
-    openSheet(resultSheet({ reward, moves: starMoves(p.session), par: parOf(p.level), daily: daily && { ...daily, hours: hoursToNextDaily(), journeyLevel: nextJourney().index + 1 }, progress, prompt: prompt.finish, canDouble: platform.adsEnabled && reward.coins > 0, hasNext: p.index + 1 < p.list.length }))
+    openSheet(resultSheet({ reward, moves: starMoves(p.session), par: parOf(p.level), daily: daily && { ...daily, hours: hoursToNextDaily(), journeyLevel: nextJourney().index + 1 }, progress, prompt: prompt.finish, canDouble: platform.adsEnabled && reward.coins > 0, hasNext: p.index + 1 < p.list.length && !finale, chapter, finale }))
     updateCoins(reward.coins > 0)
     countUp()
     if (reward.coins > 0) setTimeout(() => sound.play('coin'), 650)
@@ -686,7 +732,7 @@ async function nextLevel(): Promise<void> {
     return
   }
   // Midgame ads only between levels, never in the first minutes (the platform also enforces its own gap).
-  if (p.track === 'campaign' && next >= 4) await platform.midgame(adHooks)
+  if (HAS_ADS && p.track === 'campaign' && next >= 4) await platform.midgame(adHooks)
   openLevel(p.track, p.list, next)
 }
 
@@ -726,10 +772,9 @@ async function openDaily(): Promise<void> {
 function showLevels(): void {
   leavePlay()
   screen = 'levels'
-  const next = LEVELS[continueIndex(progress, LEVELS)]
-  const current = isCleared(progress, next.id) ? '' : next.id
-  app.innerHTML = levelsScreen(progress, LEVELS, current)
-  app.querySelector('.lvlbtn.current')?.scrollIntoView({ block: 'center' })
+  const next = LEVELS[nextJourney().index]
+  app.innerHTML = levelsScreen(progress, LEVELS, isCleared(progress, next.id) ? '' : next.id, next.chapter)
+  app.querySelector(`[data-id="${next.id}"]`)?.scrollIntoView({ block: 'center' })
 }
 
 function showCollection(): void {
@@ -797,10 +842,11 @@ app.addEventListener('click', (event) => {
     case 'restart': doRestart(); break
     case 'hint': void requestHint(); break
     case 'hint-coins': resumePlay(); void runHint('coins'); break
-    case 'hint-video': void watchForHint(); break
+    case 'howto': openSheet(howtoSheet()); break
+    case 'hint-video': if (HAS_ADS) void watchForHint(); break
     case 'next': void nextLevel(); break
     case 'replay': if (play) openLevel(play.track, play.list, play.index); break
-    case 'double': void doubleCoins(); break
+    case 'double': if (HAS_ADS) void doubleCoins(); break
     case 'buy': {
       const price = FINISHES.find((f) => f.id === id)?.price ?? 0
       if (price > CONFIRM_ABOVE && target.dataset.ok !== '1') {

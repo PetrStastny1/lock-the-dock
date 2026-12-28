@@ -1,5 +1,5 @@
 // Random level candidates. The level tools and the daily puzzle score them with the solver.
-import { COLOUR, GAP, PLAIN, RAIL_H, RAIL_V, WALL, rowsOf, type Cells, type Dir, type Level, type Mode } from './rules.ts'
+import { BOLT, COLOUR, GAP, PLAIN, RAIL_H, RAIL_V, WALL, rowsOf, type Cells, type Dir, type Level, type Mode } from './rules.ts'
 
 export interface JourneySpec {
   w: number
@@ -10,6 +10,8 @@ export interface JourneySpec {
   railsV: number
   /** Chance that a pad goes into a choke cell (where a locked tile narrows the tray). */
   choke: number
+  /** Tiles bolted down until a cargo colour is locked; every second one sits on another cargo's pad. */
+  bolts?: number
 }
 
 export interface DocksSpec {
@@ -117,6 +119,11 @@ export function journeyCandidate(spec: JourneySpec, rng: () => number): Level | 
     targets.push(pool.length && rng() < spec.choke ? pick(pool, rng) : freeCell(cells, rng, targets))
   }
   for (let c = 0; c < spec.cargo; c++) cells[freeCell(cells, rng, [targets[c]])] = COLOUR + c
+  for (let i = 0; i < (spec.bolts ?? 0); i++) {
+    const c = i % spec.cargo
+    const pads = targets.filter((p, k) => k !== c && cells[p] === PLAIN)
+    cells[i % 2 === 0 && pads.length ? pick(pads, rng) : freeCell(cells, rng, [targets[c]])] = BOLT + c
+  }
   for (let i = 0; i < spec.railsH; i++) cells[freeCell(cells, rng)] = RAIL_H
   for (let i = 0; i < spec.railsV; i++) cells[freeCell(cells, rng)] = RAIL_V
   cells[freeCell(cells, rng)] = GAP

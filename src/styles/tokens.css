@@ -222,3 +222,39 @@
   --node-edge: #6d7a8a;
   --padfill-base: #46515f;
 }
+
+/* The ten places of the voyage (one per chapter, src/ui/places.ts): sky, light and horizon in both themes; the tray
+   wood changes in Atelier only, Noir keeps its slate. Tiles and cargo colours never change, so the rules read the same. */
+.land { --land: #0c2138; }
+[data-place='2'] { --scene-sky: linear-gradient(180deg, #0d3340 0%, #17666f 46%, #4fa9a0 66%, #ffd08a 74%, #12525c 74.2%, #0a2c36 100%); --scene-glow: radial-gradient(55% 22% at 50% 73%, #ffe2a088, transparent 70%), radial-gradient(40% 30% at 85% 12%, #ffffff1f, transparent 70%); }
+[data-place='2'] .land { --land: #0b3b44; }
+:root:not([data-theme='noir']) [data-place='2'] { --tray: #e8d3a6; --tray-deep: #c9a76d; --well: #75654a; --wall: #45483f; --wall-2: #535649; }
+[data-place='3'] { --scene-sky: linear-gradient(180deg, #2c1626 0%, #6b2f3a 46%, #b9583f 66%, #ffb765 74%, #45222c 74.2%, #200f17 100%); --scene-glow: radial-gradient(55% 22% at 50% 73%, #ffb06088, transparent 70%), radial-gradient(40% 30% at 85% 12%, #ffffff1f, transparent 70%); }
+[data-place='3'] .land { --land: #2a1220; }
+:root:not([data-theme='noir']) [data-place='3'] { --tray: #cf8f68; --tray-deep: #a5623f; --well: #5f382a; --wall: #3d3230; --wall-2: #4b3e3b; }
+[data-place='4'] { --scene-sky: linear-gradient(180deg, #0c3566 0%, #166fae 46%, #45aad6 66%, #ffe59a 74%, #0f6687 74.2%, #073350 100%); --scene-glow: radial-gradient(55% 22% at 50% 73%, #fff0a888, transparent 70%), radial-gradient(40% 30% at 85% 12%, #ffffff1f, transparent 70%); }
+[data-place='4'] .land { --land: #0a4058; }
+:root:not([data-theme='noir']) [data-place='4'] { --tray: #f0d9a4; --tray-deep: #d3a95f; --well: #7d6a48; --wall: #3f4d50; --wall-2: #4d5c5f; }
+[data-place='5'] { --scene-sky: linear-gradient(180deg, #130f36 0%, #32256c 46%, #6d4799 66%, #ff9170 74%, #241b50 74.2%, #0e0a26 100%); --scene-glow: radial-gradient(55% 22% at 50% 73%, #ff9a7a77, transparent 70%), radial-gradient(40% 30% at 85% 12%, #ffffff1f, transparent 70%); }
+[data-place='5'] .land { --land: #120d30; }
+:root:not([data-theme='noir']) [data-place='5'] { --tray: #b99ac0; --tray-deep: #8e6c98; --well: #4f3a57; --wall: #322b3b; --wall-2: #403749; }
+[data-place='6'] { --scene-sky: linear-gradient(180deg, #15222b 0%, #33505f 46%, #71909c 66%, #f5b066 74%, #1f333d 74.2%, #0d171d 100%); --scene-glow: radial-gradient(55% 22% at 50% 73%, #ffc07a77, transparent 70%), radial-gradient(40% 30% at 85% 12%, #ffffff1f, transparent 70%); }
+[data-place='6'] .land { --land: #12212a; }
+:root:not([data-theme='noir']) [data-place='6'] { --tray: #aebcc4; --tray-deep: #7f919c; --well: #404d55; --wall: #2b3238; --wall-2: #394249; }
+[data-place='7'] { --scene-sky: linear-gradient(180deg, #0b2824 0%, #1a5245 46%, #4c8f70 66%, #ecdf96 74%, #10403a 74.2%, #071f1c 100%); --scene-glow: radial-gradient(55% 22% at 50% 73%, #f2eba077, transparent 70%), radial-gradient(40% 30% at 85% 12%, #ffffff1f, transparent 70%); }
+[data-place='7'] .land { --land: #0a2a26; }
+:root:not([data-theme='noir']) [data-place='7'] { --tray: #bcc58f; --tray-deep: #8f9b62; --well: #4e573a; --wall: #353c34; --wall-2: #424a40; }
+[data-place='8'] { --scene-sky: linear-gradient(180deg, #3d1d10 0%, #8a4419 46%, #cf7f35 66%, #ffe19a 74%, #56301b 74.2%, #28150b 100%); --scene-glow: radial-gradient(55% 22% at 50% 73%, #ffe19a88, transparent 70%), radial-gradient(40% 30% at 85% 12%, #ffffff1f, transparent 70%); }
+[data-place='8'] .land { --land: #3a1a0e; }
+:root:not([data-theme='noir']) [data-place='8'] { --tray: #bd7050; --tray-deep: #914b33; --well: #56301f; --wall: #38302c; --wall-2: #463c37; }
+[data-place='9'] { --scene-sky: linear-gradient(180deg, #10151c 0%, #293644 46%, #4f6071 66%, #b9c4bd 74%, #18222b 74.2%, #0a0f14 100%); --scene-glow: radial-gradient(55% 22% at 50% 73%, #dfe8e066, transparent 70%), radial-gradient(40% 30% at 85% 12%, #ffffff1f, transparent 70%); }
+[data-place='9'] .land { --land: #0c1319; }
+:root:not([data-theme='noir']) [data-place='9'] { --tray: #94a9bf; --tray-deep: #677d94; --well: #34424f; --wall: #252c33; --wall-2: #323a42; }
+[data-place='10'] { --scene-sky: linear-gradient(180deg, #061019 0%, #0d3644 46%, #1c8072 66%, #c3f0a0 74%, #0e2f38 74.2%, #061219 100%); --scene-glow: radial-gradient(55% 22% at 50% 73%, #c8ffb088, transparent 70%), radial-gradient(40% 30% at 85% 12%, #ffffff1f, transparent 70%); }
+[data-place='10'] .land { --land: #081c24; }
+:root:not([data-theme='noir']) [data-place='10'] { --tray: #dcbb62; --tray-deep: #a98230; --well: #51401c; --wall: #33322a; --wall-2: #424036; }
+
+/* Bolts of a bolted tile: the colour that frees it. */
+.tile.b0 { --bolt: var(--c0); --bolt-lo: var(--c0-edge); }
+.tile.b1 { --bolt: var(--c1); --bolt-lo: var(--c1-edge); }
+.tile.b2 { --bolt: var(--c2); --bolt-lo: var(--c2-edge); }

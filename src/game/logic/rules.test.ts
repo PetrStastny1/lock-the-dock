@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { COLOUR, GAP, PLAIN, isWon, lineMoves, lockedMask, parseCells, play, slide, smartMoves, stars, type Level } from './rules.ts'
+import { COLOUR, GAP, PLAIN, isBolted, isWon, lineMoves, lockedMask, parseCells, play, rowsOf, slide, smartMoves, stars, type Level } from './rules.ts'
 import { act, startSession, undo } from './session.ts'
 import { solve } from './solver.ts'
 
@@ -102,4 +102,18 @@ test('session undo restores board, ids and moves; limits stop extra moves', () =
   assert.deepEqual([...back.cells], [...parseCells(level)])
   assert.equal(back.cells[5], GAP)
   assert.equal(back.cells[4], PLAIN)
+})
+
+test('a bolted tile holds until its colour is locked, then moves like any stone tile', () => {
+  // A must go to the cell right of it; the tile bolted by A sits below the gap.
+  const level = { id: 't', mode: 'journey', w: 3, h: 2, rows: ['.A_', '..a'], targets: [2], opt: 0, solution: [], chapter: 6 } as Level
+  const start = parseCells(level)
+  assert.deepEqual(rowsOf(start, 3), level.rows)
+  assert.equal(slide(level, start, 5), null, 'bolted: it cannot slide into the gap')
+  assert.equal(smartMoves(level, start, 5, 'up'), null)
+  assert.equal(isBolted(start, lockedMask(level, start), start[5]), true)
+  const locked = slide(level, start, 1)!
+  assert.equal(isBolted(locked, lockedMask(level, locked), locked[5]), false)
+  const opened = play(level, locked, [4, 5])
+  assert.ok(opened, 'after A locks, the tile moves')
 })

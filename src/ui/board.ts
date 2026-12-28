@@ -1,5 +1,5 @@
 // Accessible DOM board: renders a session, animates steps and turns taps, drags and arrows into actions.
-import { COLOUR, DIRS, GAP, RAIL_H, RAIL_V, WALL, colourOf, exitSide, gapOf, lineMoves, lockedMask, neighbour, smartMoves, type Dir, type Level } from '../game/logic/rules.ts'
+import { COLOUR, DIRS, GAP, RAIL_H, RAIL_V, WALL, boltOf, colourOf, exitSide, gapOf, isBolted, lineMoves, lockedMask, neighbour, smartMoves, type Dir, type Level } from '../game/logic/rules.ts'
 import type { Session, Step } from '../game/logic/session.ts'
 import type { FinishId } from '../game/logic/progress.ts'
 import { icon } from './icons.ts'
@@ -25,9 +25,11 @@ export class BoardView {
   private tiles = new Map<number, HTMLElement>()
   private gapEl: HTMLElement | null = null
   private selectedCell = -1
-  private drag: { cell: number; x: number; y: number; pointer: number; used: boolean } | null = null
+  private drag: { id: number; x: number; y: number; pointer: number; used: boolean } | null = null
   private hintCell = -1
   busy = false
+  /** The last thing asked for while a slide was running: it plays as soon as the board is still (quick players). */
+  private queued: (() => void) | null = null
   /** Called after every fit, so the page can place panels next to the tray. */
   onFit: (() => void) | null = null
   private readonly reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -73,6 +75,7 @@ export class BoardView {
 
   load(session: Session, finish: FinishId, portrait: boolean): void {
     this.session = session
+    this.queued = null
     this.transposed = portrait && session.level.w > session.level.h
     this.selectedCell = -1
     this.hintCell = -1
@@ -149,6 +152,7 @@ export class BoardView {
     // Grooves follow the axis the tile moves along, as seen on screen.
     if (v === RAIL_H) return `tile ${this.transposed ? 'groove-y' : 'groove-x'}`
     if (v === RAIL_V) return `tile ${this.transposed ? 'groove-x' : 'groove-y'}`
+    if (boltOf(v) >= 0) return `tile bolt bolted b${boltOf(v)}`
     return 'tile'
   }
 
@@ -173,8 +177,9 @@ export class BoardView {
       el.style.setProperty('--y', String(y))
       el.dataset.cell = String(cell)
       el.classList.toggle('locked', locked[cell] === 1)
+      if (boltOf(session.cells[cell]) >= 0) el.classList.toggle('bolted', isBolted(session.cells, locked, session.cells[cell]))
       el.classList.remove('selected', 'hinted')
-      el.setAttribute('aria-label', this.describe(session.cells[cell], locked[cell] === 1))
+      el.setAttribute('aria-label', this.describe(session.cells[cell], locked[cell] === 1, isBolted(session.cells, locked, session.cells[cell])))
     })
     this.well.querySelectorAll<HTMLElement>('[data-bracket]').forEach((el) => {
       const c = Number(el.dataset.bracket)
@@ -195,9 +200,11 @@ export class BoardView {
     this.clearOverlays()
   }
 
-  private describe(v: number, locked: boolean): string {
+  private describe(v: number, locked: boolean, bolted: boolean): string {
     const c = colourOf(v)
-    const kind = c >= 0 ? ['amber', 'teal', 'indigo', 'amber'][c] : v === RAIL_H ? 'sideways rail' : v === RAIL_V ? 'up-down rail' : 'stone'
+    const names = ['amber', 'teal', 'indigo', 'amber']
+    if (bolted) return `stone tile, bolted until ${names[boltOf(v)]} is locked`
+    const kind = c >= 0 ? names[c] : v === RAIL_H ? 'sideways rail' : v === RAIL_V ? 'up-down rail' : 'stone'
     return `${kind} tile${locked ? ', locked' : ''}`
   }
 
@@ -340,19 +347,33 @@ export class BoardView {
 
   // ---- input ----
 
-  private cellAt(target: EventTarget | null): number {
+  /** The tile under the finger, by its identity: while it slides, its cell is not settled yet. */
+  private tileAt(target: EventTarget | null): number {
     const tile = (target as HTMLElement | null)?.closest<HTMLElement>('.tile')
-    return tile?.dataset.cell ? Number(tile.dataset.cell) : -1
+    return tile?.dataset.id ? Number(tile.dataset.id) : -1
+  }
+
+  /** Runs `fn` now, or right after the running slide (only the latest request is kept). */
+  request(fn: () => void): void {
+    if (this.busy) this.queued = fn
+    else fn()
+  }
+
+  /** The owner calls this when a move is fully settled. */
+  flush(): void {
+    const fn = this.queued
+    this.queued = null
+    if (fn && !this.busy) fn()
   }
 
   private down(e: PointerEvent): void {
-    if (this.busy || (e.target as HTMLElement).closest('.arrow')) return
-    const cell = this.cellAt(e.target)
-    if (cell < 0) {
-      this.select(-1)
+    if ((e.target as HTMLElement).closest('.arrow')) return
+    const id = this.tileAt(e.target)
+    if (id < 0) {
+      if (!this.busy) this.select(-1)
       return
     }
-    this.drag = { cell, x: e.clientX, y: e.clientY, pointer: e.pointerId, used: false }
+    this.drag = { id, x: e.clientX, y: e.clientY, pointer: e.pointerId, used: false }
     this.tray.setPointerCapture(e.pointerId)
   }
 
@@ -365,14 +386,14 @@ export class BoardView {
     if (Math.hypot(dx, dy) < threshold) return
     d.used = true
     const vdir: Dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up'
-    this.smart(d.cell, this.toLogical(vdir))
+    this.request(() => this.smart(this.session.ids.indexOf(d.id), this.toLogical(vdir)))
   }
 
   private up(e: PointerEvent): void {
     const d = this.drag
     this.drag = null
     if (!d || d.used || d.pointer !== e.pointerId) return
-    this.tap(d.cell)
+    this.request(() => this.tap(this.session.ids.indexOf(d.id)))
   }
 
   tap(cell: number): void {
@@ -434,7 +455,11 @@ export class BoardView {
 
   /** Keyboard: an arrow slides the tile on the far side of the gap into it; with `selectedMove` the selected tile steps. */
   key(viewDir: Dir, selectedMove: boolean): void {
-    if (this.busy || !this.handlers) return
+    if (!this.handlers) return
+    if (this.busy) {
+      this.queued = () => this.key(viewDir, selectedMove)
+      return
+    }
     const dir = this.toLogical(viewDir)
     if (selectedMove) {
       if (this.selectedCell < 0) this.cycleSelection()

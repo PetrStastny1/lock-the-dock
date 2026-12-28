@@ -1,9 +1,9 @@
 import type { Platform } from './types.ts'
 
-/** Plain web build: no portal, no ads. */
-export function localPlatform(): Platform {
+/** Plain web build: no portal, no ads. Coolmath Games hosts this same build, in English only. */
+export function localPlatform(name: 'local' | 'coolmath' = 'local'): Platform {
   return {
-    name: 'local',
+    name,
     adsEnabled: false,
     init: async () => {},
     locale: () => null,
