@@ -1,4 +1,4 @@
-// The game's name, in one place. `BRAND=<key>` at build time picks another one (vite.config.ts); the save key and the
+// The game's name, in one place: Lock the Dock since 28 Dec 2026 (a puzzle game called Lockstone is on Nintendo Switch). `BRAND=<key>` at build time picks another one (vite.config.ts); the save key and the
 // repository keep the working name.
 export interface Brand {
   name: string
@@ -14,4 +14,4 @@ export const BRANDS: Record<string, Brand> = {
 }
 
 declare const __BRAND__: string
-export const BRAND: Brand = BRANDS[typeof __BRAND__ === 'string' ? __BRAND__ : 'lockstone']
+export const BRAND: Brand = BRANDS[typeof __BRAND__ === 'string' ? __BRAND__ : 'lock-the-dock']

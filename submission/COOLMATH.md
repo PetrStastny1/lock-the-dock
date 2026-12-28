@@ -1,4 +1,6 @@
-# Lockstone — Coolmath Games submission (public form, no sign-in)
+# Lock the Dock — Coolmath Games submission (public form, no sign-in)
+
+**Submitted 28 Dec 2026, 04:13 CET**, after Petr's yes. They answer by email only when interested. The URL below must keep working: do not rename the repository or remove `/coolmath/` from gh-pages while the submission is open.
 
 Page: https://www.coolmathgames.com/submit-a-game (Google Form). They buy a non-exclusive licence; no fee is published.
 Build: `build-coolmath/` (`npm run build:coolmath`): no portal SDK, no ads, no links, no text input, no analytics, no outside requests, English only. Published unchanged at the URL below.
@@ -8,16 +10,16 @@ Build: `build-coolmath/` (`npm run build:coolmath`): no portal SDK, no ads, no l
 | Your name | Petr Stastny |
 | Studio or developer name | (left empty) |
 | Email | Petr_Stastny@seznam.cz |
-| Game title | Lockstone |
+| Game title | Lock the Dock |
 | URL | https://petrstastny1.github.io/lockstone/coolmath/ |
 | Engine | None |
 | Works on mobile web | Yes |
 
 **How to play**
 
-Lockstone is a sliding logic puzzle. The tray is full of stone tiles with exactly one empty space. Slide tiles into the gap and bring every coloured tile to the frame of its colour. Once it arrives it locks in place for good and becomes a wall, so the order you deliver in matters.
+Lock the Dock is a sliding logic puzzle. The tray is full of stone tiles with exactly one empty space. Slide tiles into the gap and bring every coloured tile to the frame of its colour. Once it arrives it locks in place for good and becomes a wall, so the order you deliver in matters.
 
-In other levels every tile is coloured: each colour has its own numbered lane, and you fill it from slot 1. Later levels add grooved tiles that slide only one way, a move limit, and tiles that are bolted down until you lock their colour.
+In other levels every tile is coloured: each colour has its own numbered lane, and you fill it from slot 1. Later levels add grooved tiles that slide only along their grooves, a move limit, and tiles that are bolted down until you lock their colour.
 
 Desktop: click a tile next to the gap (or in its row or column) to slide it, or drag a tile to move it one cell. Keyboard: arrow keys slide a tile into the gap, Tab selects a coloured tile and Shift + arrows (or WASD) move it, Z undo, R restart, H hint, P pause.
 Phone and tablet: tap or swipe the tiles, same rules, portrait and landscape.

@@ -42,7 +42,7 @@ for (const device of devices) {
       page.on('pageerror', (e) => errors.push(String(e)))
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
       await page.goto('/')
-      await expect(page.locator('.logo')).toHaveText('Lockstone')
+      await expect(page.locator('.logo')).toHaveText('Lock theDock')
       await expect(page.locator('[data-action="continue"]')).toContainText('Play')
 
       // Level 1: one tap delivers and locks the cargo.

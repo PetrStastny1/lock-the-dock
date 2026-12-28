@@ -1,4 +1,4 @@
-# STATUS
+# STATUS — Lock the Dock (working name Lockstone, repo lockstone)
 - Goal: Lockstone v1 (PLAN.md) + fixes from the independent critic rounds (`/home/claude/research/lockstone-kritika.md`, `-2.md`: NEODESÍLAT; `-3.md`, `-final.md`: ODESLAT).
 - Repo /home/claude/slide-blocks, remote github.com/PetrStastny1/lockstone. Release branch `release/lockstone-v1` @ abd5ec6: **the Codex fixes (`fix/codex-review`) are merged** (also the live gh-pages build). Current work: `polish/final-critic` (from release @ abd5ec6, pushed, not merged, nothing submitted).
 - Round 1 fixes: onboarding arc, Docks from level 8, stars vs smart-move par, deeper Journey, economy, livelier Atelier + Noir, Enter = Next.
@@ -14,3 +14,4 @@
 - Waiting on Petr: merge of `polish/final-critic` into the release branch; consent to submit (portal-submit); help rules (undo cost cap), game UI direction A and the merged campaign k potvrzení.
 - Open (1.1, after CG metrics): chapter 1 variety (critic 2 #3 / 3 #5 / final #5), par spikes at d9 and d41 in the merged order; see docs/plan/REPORT.md.
 - 2026-12-28 (`prep/portals-2026-12-28`): independent check before sending (CrazyGames and Coolmath Games) said NEODESÍLAT; fixed: bolted tiles as the new rule of the second half (chapters 6, 8, 9, 10; levels regenerated), three easy grooved trays in chapter 1, a place per chapter (`src/ui/places.ts`), How to play, tips in the daily, chapter and campaign endings, type ≥ 11 px at 800×450, tap queue, tray that keeps its place, covers and videos in the default look. New build `npm run build:coolmath`.
+- 2026-12-28 04:13: **submitted to Coolmath Games** as Lock the Dock (`submission/COOLMATH.md`). Waiting for CrazyGames Basic Launch from 10 Jan 2027: `submission/lock-the-dock-crazygames-basic.zip`, covers and videos in `submission/`; needs Petr's yes and his sign-in.

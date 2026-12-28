@@ -134,8 +134,8 @@ async function record(seg: Segment, viewport: { width: number; height: number },
 }
 
 for (const [name, viewport, touch, cover] of [
-  ['lockstone-landscape-1920x1080', { width: 1920, height: 1080 }, false, `${covers}/cover-1920x1080.png`],
-  ['lockstone-portrait-1080x1620', { width: 1080, height: 1620 }, true, `${covers}/frame-1080x1620.png`],
+  ['lock-the-dock-landscape-1920x1080', { width: 1920, height: 1080 }, false, `${covers}/cover-1920x1080.png`],
+  ['lock-the-dock-portrait-1080x1620', { width: 1080, height: 1620 }, true, `${covers}/frame-1080x1620.png`],
 ] as const) {
   // The cover for 1.5 s, then the cut segments, straight into one H.264 file: no audio, 30 fps.
   const still = `/tmp/lockstone-${name}.jpg`

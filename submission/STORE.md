@@ -1,6 +1,6 @@
-# Lockstone — store texts (CrazyGames)
+# Lock the Dock — store texts (CrazyGames)
 
-**Title:** Lockstone
+**Title:** Lock the Dock
 **Category:** Puzzle (tags: Logic, Sliding, Brain, Relaxing, Mouse, Touch)
 **Orientation:** both (no lock); desktop landscape, phone portrait
 

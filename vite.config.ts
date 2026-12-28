@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from 'vite'
 import { BRANDS } from './src/brand.ts'
 
-const brand = process.env.BRAND ?? 'lockstone'
+const brand = process.env.BRAND ?? 'lock-the-dock'
 if (!BRANDS[brand]) throw new Error(`Unknown BRAND ${brand}`)
 const nameInPage: Plugin = { name: 'name-in-page', transformIndexHtml: (html) => html.replaceAll('%NAME%', BRANDS[brand].name) }
 
